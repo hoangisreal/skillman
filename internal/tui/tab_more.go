@@ -294,7 +294,7 @@ func (t *updatesTab) apply(m *Model, staged []core.Staged, safeOnly bool) tea.Cm
 func (t *updatesTab) actions(m *Model) []action {
 	return []action{
 		{key: "c", label: "check all", run: func(m *Model) tea.Cmd { return t.check(m, nil, "all skills") }},
-		{key: "k", label: "check pack", run: func(m *Model) tea.Cmd {
+		{key: "K", label: "check pack", run: func(m *Model) tea.Cmd {
 			var opts []option
 			for _, s := range core.PackSummaries(true) {
 				opts = append(opts, option{s.Name, s.Description})

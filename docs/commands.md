@@ -132,7 +132,7 @@ the pane under the pointer; drag the `│` divider in Library to resize the prev
 | 2 Browse | `enter`/`→` expand · `←` collapse · `i` install selection · `I` install the stack's pack · `n` new pack from selection (or everything shown) · `p` add to pack · `u` only not installed · `/` filter the group |
 | 3 Packs | `i` install · `u` remove from project · `n` new · `a`/`x` add/remove skill · `e` description · `E` extends · `r` rename · `d` delete · `v` vendor packs |
 | 4 Project | `u`/`U` update one/all · `D` diff · `x` remove · `P` remove pack · `a` adopt · `t` pin · `s` suggest · `o` doctor · `v` verify · `A` audit · `l` fix links · `c` change project |
-| 5 Updates | `c` check all · `k` check a pack · `L` check the Library selection · `enter` changelog + diff · `a` apply selected · `A` apply all safe · `r` rollback · `f` only changes · `p` update projects |
+| 5 Updates | `c` check all · `K` check a pack · `L` check the Library selection · `enter` changelog + diff · `a` apply selected · `A` apply all safe · `r` rollback · `f` only changes · `p` update projects |
 | 6 Upstream | `space` tick · `I` preview import (Enter to continue to confirmation) · `t` only ticked · `V` verify repos · `/` filter |
 | 7 Validation | `/` filter · `enter` open in Library · `v` re-validate |
 | 8 Trash | `R` restore · `D` diff vs library · `x` delete forever · `E` empty |

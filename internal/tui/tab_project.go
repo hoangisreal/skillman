@@ -316,12 +316,13 @@ func (t *projectTab) suggest(m *Model, task string, stacks []string) tea.Cmd {
 	})
 }
 
-func previewSelection(m *Model, names []string) tea.Cmd {
+// previewSelection opens the install preview; after runs once the install is confirmed.
+func previewSelection(m *Model, names []string, after func()) tea.Cmd {
 	items, err := core.ExpandItems(names)
 	if err != nil {
 		return m.notify(err.Error(), true)
 	}
-	return m.installItems(items, strings.Join(names, ", "), nil)
+	return m.installItems(items, strings.Join(names, ", "), after)
 }
 
 func (t *projectTab) showSuggestions(m *Model, rec search.Recommendation, task string) {
@@ -353,7 +354,7 @@ func (t *projectTab) showSuggestions(m *Model, rec search.Recommendation, task s
 	m.push(pick(title, options, func(m *Model, value string) tea.Cmd {
 		switch value {
 		case preview:
-			return previewSelection(m, []string{chosen.Name})
+			return previewSelection(m, []string{chosen.Name}, nil)
 		case use:
 			body, err := core.ReadText(filepath.Join(core.Dest(m.project, chosen.Name), "SKILL.md"))
 			if err != nil {
@@ -365,7 +366,7 @@ func (t *projectTab) showSuggestions(m *Model, rec search.Recommendation, task s
 				return t.suggest(m, task, strings.Fields(strings.ReplaceAll(ids, ",", " ")))
 			}))
 		case baseline:
-			return previewSelection(m, []string{"@core"})
+			return previewSelection(m, []string{"@core"}, nil)
 		case manual:
 			opts := make([]option, 0, len(m.d.rows))
 			seen := map[string]bool{}
@@ -383,7 +384,15 @@ func (t *projectTab) showSuggestions(m *Model, rec search.Recommendation, task s
 			}
 			picker := pick(manual, opts, nil)
 			picker.filter.placeholder = "filter · ctrl+x mark · ctrl+o read · enter preview"
-			picker.pickMany = previewSelection
+			// The picker stays under the preview so cancelling returns to the marked
+			// skills; a confirmed install closes it.
+			picker.pickMany = func(m *Model, names []string) tea.Cmd {
+				return previewSelection(m, names, func() {
+					if n := len(m.modals); n > 0 && m.modals[n-1] == modal(picker) {
+						m.pop()
+					}
+				})
+			}
 			picker.inspect = (*Model).openSkill
 			if chosen.Name != "" && core.NeedsProjectCopy(chosen.State) {
 				picker.list.sel[chosen.Name] = true
