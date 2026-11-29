@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — 2026-11-29
 
 ### Added
 - `skillman import-lock` moves a project from `npx skills` (`skills-lock.json` v1 and v2) or dotagents
