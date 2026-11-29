@@ -246,7 +246,7 @@ func LoadProjectManifest(d string) (*ManifestData, bool, error) {
 		top.Set("version", 1)
 	}
 	var mode string
-	if top.Has("claude_mode") && (!top.Get("claude_mode", &mode) || (mode != "symlink" && mode != "copy")) {
+	if top.Has("claude_mode") && (!top.Get("claude_mode", &mode) || (mode != "symlink" && mode != "copy" && mode != "off")) {
 		return invalid("invalid Claude mode")
 	}
 	m := &ManifestData{Packs: NewOMap(), top: top}
@@ -268,6 +268,9 @@ func LoadProjectManifest(d string) (*ManifestData, bool, error) {
 	if top.Has("packs") && !top.Get("packs", m.Packs) {
 		return invalid("packs must be an object")
 	}
+	if top.Has("trust") && !m.Trust().Active() {
+		return invalid("trust must be an object with github_orgs and github_repos lists")
+	}
 	return m, true, nil
 }
 
@@ -275,6 +278,15 @@ func (m *ManifestData) copyMode() bool {
 	var mode string
 	return m.top.Get("claude_mode", &mode) && mode == "copy"
 }
+
+// claudeOff reports claude_mode "off": the project keeps no .claude/skills
+// entries (Claude Code is not used; other agents read .agents/skills).
+func (m *ManifestData) claudeOff() bool {
+	var mode string
+	return m != nil && m.top != nil && m.top.Get("claude_mode", &mode) && mode == "off"
+}
+
+func claudeOff(d string) bool { return ReadManifest(d).claudeOff() }
 
 func (m *ManifestData) SkillNames() []string {
 	out := make([]string, 0, len(m.Skills))
@@ -307,7 +319,11 @@ func WriteManifest(d string, m *ManifestData) error {
 	if err := CheckProjectDirs(d); err != nil {
 		return err
 	}
-	for _, dir := range []string{".agents/skills", ".claude/skills"} {
+	dirs := []string{".agents/skills", ".claude/skills"}
+	if m.claudeOff() {
+		dirs = dirs[:1]
+	}
+	for _, dir := range dirs {
 		p := filepath.Join(d, dir, ".gitattributes")
 		if err := os.MkdirAll(filepath.Dir(p), 0755); err != nil {
 			removeAddedAttributes(added)

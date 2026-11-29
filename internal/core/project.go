@@ -116,6 +116,9 @@ func linkOK(d, name string, copies bool, hash func(string) string) bool {
 	if !regularSkill(dest) {
 		return false
 	}
+	if claudeOff(d) {
+		return true // no Claude entry is expected
+	}
 	if copies {
 		return regularSkill(lp) && hash(lp) == hash(dest)
 	}
@@ -245,7 +248,7 @@ func Install(d string, items []Item, force bool) ([]Result, error) {
 	for _, it := range items {
 		name := it.Name
 		src := filepath.Join(SKILLS, name)
-		decision := decideInstall(d, src, it, man.Skills[name], force, copies)
+		decision := decideInstall(d, src, it, man.Skills[name], force, copies, man.Trust())
 		if decision.action == "blocked" || decision.action == "skipped" {
 			out = append(out, decision.result(name))
 			continue
@@ -380,6 +383,9 @@ func installFiles(d, name, src string, copyNeeded, copies bool, previous *Entry,
 			return c, err
 		}
 		c.copied = true
+	}
+	if claudeOff(d) {
+		return c, nil
 	}
 	if copies {
 		if hasMirror {
@@ -709,6 +715,9 @@ func RepairLinks(d string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	if man.claudeOff() {
+		return nil, nil // Claude links are off for this project
+	}
 	copies := man.copyMode()
 	var msgs []string
 	var problems []error
@@ -837,6 +846,9 @@ func updateProject(d string, names []string, force, dry bool) ([]Result, error) 
 		case (r.State == "modified" || r.State == "conflict") && !force:
 			out = append(out, res(name, false, "%s locally (review diff; --force to replace)", r.State))
 			continue
+		case untrustedReason(man.Trust(), filepath.Join(SKILLS, name)) != "":
+			out = append(out, res(name, false, "%s", untrustedReason(man.Trust(), filepath.Join(SKILLS, name))))
+			continue
 		case !(r.State == "outdated" || r.State == "modified" || r.State == "conflict" || r.State == "missing") || !r.InLibrary:
 			out = append(out, res(name, false, "cannot update from state %s", r.State))
 			continue
@@ -941,6 +953,10 @@ func Adopt(d string, names []string) ([]Result, error) {
 		}
 		if !r.InLibrary {
 			out = append(out, res(name, false, "not in library (project-local skill; left as is)"))
+			continue
+		}
+		if reason := untrustedReason(man.Trust(), filepath.Join(SKILLS, name)); reason != "" {
+			out = append(out, res(name, false, "%s", reason))
 			continue
 		}
 		if err := checkPortableSkill(name, Dest(d, name)); err != nil {

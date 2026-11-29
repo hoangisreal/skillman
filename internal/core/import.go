@@ -14,6 +14,53 @@ import (
 )
 
 var repoSlug = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+$`)
+
+// Repositories on other hosts are named host/path ("gitlab.com/group/sub/proj").
+var (
+	hostName = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\.[a-z][a-z0-9-]*[a-z0-9]$`)
+	pathPart = regexp.MustCompile(`^[A-Za-z0-9_.~-]+$`)
+)
+
+// IsHostRepo reports whether repo names a host other than github.com.
+func IsHostRepo(repo string) bool {
+	first, _, _ := strings.Cut(repo, "/")
+	return strings.Contains(first, ".")
+}
+
+// hostRepo validates host/path parts: a host and at least two path segments.
+func hostRepo(host string, segs []string) (string, error) {
+	host = strings.ToLower(host)
+	if !hostName.MatchString(host) || len(segs) < 2 {
+		return "", errf("expected https://<host>/<group>/<repository>")
+	}
+	for _, s := range segs {
+		if !pathPart.MatchString(s) || s == "." || s == ".." {
+			return "", errf("invalid repository path")
+		}
+	}
+	segs[len(segs)-1] = strings.TrimSuffix(segs[len(segs)-1], ".git")
+	return host + "/" + strings.Join(segs, "/"), nil
+}
+
+// hostSourceParts splits https://host/group/proj[/-/tree/<ref>/<dir>] (GitLab) or
+// [/tree/<ref>/<dir>] (GitHub Enterprise) and host/group/proj[@ref].
+func hostSourceParts(host, p string) (repo, tree string, err error) {
+	p = strings.Trim(p, "/")
+	if i := strings.Index(p, "/-/tree/"); i >= 0 {
+		p, tree = p[:i], p[i+len("/-/tree/"):]
+	} else if i := strings.Index(p, "/tree/"); i >= 0 {
+		p, tree = p[:i], p[i+len("/tree/"):]
+	}
+	if strings.HasPrefix(p, "-/") || strings.Contains(p, "/-/") {
+		return "", "", errf("expected a repository or tree URL")
+	}
+	repo, err = hostRepo(host, strings.Split(p, "/"))
+	if err == nil && tree != "" && strings.Trim(tree, "/") == "" {
+		err = errf("expected a branch, tag or commit after /tree/")
+	}
+	return repo, strings.Trim(tree, "/"), err
+}
+
 var fullSHA = regexp.MustCompile(`^[0-9a-fA-F]{40}$`)
 var abbrevSHA = regexp.MustCompile(`^[0-9a-fA-F]{7,39}$`)
 
@@ -40,8 +87,17 @@ func ImportRepo(source string) (string, bool) {
 func sourceParts(source string) (repo, tree string, err error) {
 	raw := source
 	if !strings.Contains(source, "://") {
-		if slug, ref, ok := strings.Cut(source, "@"); ok {
-			if ref == "" || strings.Count(slug, "/") != 1 {
+		slug, ref, hasRef := strings.Cut(source, "@")
+		if hasRef && ref == "" {
+			return "", "", errf("expected owner/repo@ref")
+		}
+		if IsHostRepo(slug) { // gitlab.com/group/proj[@ref]
+			host, rest, _ := strings.Cut(slug, "/")
+			repo, err = hostRepo(host, strings.Split(rest, "/"))
+			return repo, ref, err
+		}
+		if hasRef {
+			if strings.Count(slug, "/") != 1 {
 				return "", "", errf("expected owner/repo@ref")
 			}
 			repo, _, err = sourceParts(slug)
@@ -50,8 +106,11 @@ func sourceParts(source string) (repo, tree string, err error) {
 	}
 	if strings.Contains(source, "://") {
 		u, e := url.Parse(source)
-		if e != nil || u.Scheme != "https" || !strings.EqualFold(u.Host, "github.com") || u.User != nil {
-			return "", "", errf("expected a GitHub HTTPS URL")
+		if e != nil || u.Scheme != "https" || u.User != nil || u.Port() != "" || u.RawQuery != "" || u.Fragment != "" {
+			return "", "", errf("expected an HTTPS repository URL")
+		}
+		if !strings.EqualFold(u.Hostname(), "github.com") {
+			return hostSourceParts(u.Hostname(), u.Path)
 		}
 		raw = strings.TrimPrefix(u.Path, "/")
 	}
@@ -380,7 +439,7 @@ func ImportToLibrary(src ImportSource, selected []ImportSkill, dry, allowRisky b
 			return nil, nil, err
 		}
 		preview = func(name, source string) {
-			decision := decideInstall(project, source, Item{Name: name, Manual: true}, man.Skills[name], false, man.copyMode())
+			decision := decideInstall(project, source, Item{Name: name, Manual: true}, man.Skills[name], false, man.copyMode(), man.Trust())
 			plans = append(plans, res(name, decision.action != "blocked", "%s", decision.reason))
 		}
 	}

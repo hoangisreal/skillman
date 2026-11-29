@@ -14,7 +14,7 @@ func (d installDecision) result(name string) Result {
 	return res(name, d.action != "blocked", "%s", d.message)
 }
 
-func decideInstall(project, src string, item Item, prev *Entry, force, copies bool) installDecision {
+func decideInstall(project, src string, item Item, prev *Entry, force, copies bool, trust TrustPolicy) installDecision {
 	name := item.Name
 	decision := installDecision{action: "blocked"}
 	refuse := func(format string, args ...any) installDecision {
@@ -33,6 +33,9 @@ func decideInstall(project, src string, item Item, prev *Entry, force, copies bo
 		}
 		return refuse("not in library (try: skillman search %s)", strings.Split(name, "-")[0])
 	}
+	if reason := untrustedReason(trust, src); reason != "" {
+		return refuse("%s", reason)
+	}
 	dest := Dest(project, name)
 	if err := checkInstallTargets(project, name, prev, copies); err != nil {
 		return refuse("%v", err)
@@ -40,7 +43,11 @@ func decideInstall(project, src string, item Item, prev *Entry, force, copies bo
 	if IsSymlink(dest) {
 		return refuse("%s is a symlink; refusing", dest)
 	}
-	for _, dir := range []string{filepath.Dir(dest), filepath.Dir(LinkP(project, name))} {
+	dirs := []string{filepath.Dir(dest), filepath.Dir(LinkP(project, name))}
+	if claudeOff(project) {
+		dirs = dirs[:1]
+	}
+	for _, dir := range dirs {
 		if err := WritableDir(dir); err != nil {
 			return refuse("cannot write %v", err)
 		}
@@ -136,7 +143,7 @@ func PreviewInstall(project string, items []Item, force bool) (InstallPreview, e
 	copies := man.copyMode()
 	for _, item := range items {
 		name := item.Name
-		decision := decideInstall(project, filepath.Join(SKILLS, name), item, man.Skills[name], force, copies)
+		decision := decideInstall(project, filepath.Join(SKILLS, name), item, man.Skills[name], force, copies, man.Trust())
 		results = append(results, decision.result(name))
 		row := InstallPreviewItem{
 			Name: name, Pack: item.Pack, State: states[name].State,
@@ -160,9 +167,9 @@ func PreviewInstall(project string, items []Item, force bool) (InstallPreview, e
 			if copies {
 				mode = "copy"
 			}
-			row.Targets = []InstallTarget{
-				installTarget(name, ".agents", "primary", "copy"),
-				installTarget(name, ".claude", "mirror", mode),
+			row.Targets = []InstallTarget{installTarget(name, ".agents", "primary", "copy")}
+			if !man.claudeOff() {
+				row.Targets = append(row.Targets, installTarget(name, ".claude", "mirror", mode))
 			}
 		}
 		preview.Skills = append(preview.Skills, row)

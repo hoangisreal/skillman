@@ -75,9 +75,10 @@ func Configure() {
 	UPDATES = filepath.Join(CACHE, "updates")
 	LegacyWork = filepath.Join(envOr("TMPDIR", os.TempDir()), "skill-verify")
 	STATE = expand(envOr("SKILLMAN_STATE", "~/.local/state/skillman"))
-	GitBase = envOr("SKILLCORE_GIT_BASE", "https://github.com/")
+	GitBase = envOr("SKILLCORE_GIT_BASE", defaultGitBase)
 	GlobalSkillDirs = nil
-	for _, p := range []string{"~/.agents/skills", "~/.claude/skills", "~/.codex/skills", "~/.config/opencode/skills"} {
+	for _, p := range []string{"~/.agents/skills", "~/.claude/skills", "~/.codex/skills", "~/.config/opencode/skills",
+		"~/.cursor/skills", "~/.copilot/skills", "~/.gemini/skills", "~/.gemini/config/skills"} {
 		GlobalSkillDirs = append(GlobalSkillDirs, expand(p))
 	}
 	resetCaches()

@@ -92,7 +92,10 @@ func PlanSetup(project string, packs []string) (SetupPlan, error) {
 		case inLibrary[s.Name]:
 			s.Action, s.Tokens = "install", SkillTokens(filepath.Join(SKILLS, s.Name))
 		default:
-			if src, ok := sources[s.Name]; ok && src.Licensed {
+			if src, ok := sources[s.Name]; ok && !man.Trust().Allows(src.Repo) {
+				s.Action, s.Source = "unavailable", &src
+				s.Detail = "source " + src.Repo + " is not trusted by this project (skillman trust)"
+			} else if ok && src.Licensed {
 				s.Action, s.Source = "import", &src
 				s.Tokens, s.Estimated = DescriptionTokens(s.Name, src.Description), true
 			} else if ok {

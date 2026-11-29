@@ -101,6 +101,18 @@ func init() {
 	reg("unpin", "<skills…> [-C dir] [--json]", "Undo pin.", "C= json", func(a *Args) int { return cmdPin(a, false) })
 	reg("repair-links", "[dir] [--mode copy|symlink] [--dry-run] [--json]", "Repair Claude skill links or managed copies.", "C= mode= dry-run json", cmdRepairLinks)
 	reg("export", "[-C dir] [--format markdown] [--output file] [--force]", "Export a Markdown list of installed project skills.", "C= format= output= force", cmdExport)
+	reg("import-lock", "[skills-lock.json|agents.lock] [-C dir] [--dry-run] [--allow-risky] [--json]",
+		"Move a project from npx skills (skills-lock.json) or dotagents (agents.lock) to skillman: import each pinned skill "+
+			"into the library through the license and audit gates, then adopt the existing copy or install it.",
+		"C= dry-run allow-risky json", cmdImportLock)
+	reg("agents-md", "[dir] [-C dir] [--file AGENTS.md] [--check] [--json]",
+		"Write the project's skill list into AGENTS.md between skillman markers, for agents that read AGENTS.md but not "+
+			".agents/skills. --check exits 1 when the list is out of date (for CI).",
+		"C= file= check json", cmdAgentsMD)
+	reg("trust", "[dir] [-C dir] [--add owner|owner/repo]… [--remove X]… [--clear] [--json]",
+		"Show or set the project's trust policy: upstream sources its skills may come from (kept in the manifest). "+
+			"Without one, every source is allowed; local and project-only skills always are.",
+		"C= add= remove= clear json", cmdTrust)
 	reg("projects", "[--json]", "Projects registered by skillman (where skills were installed).", "json", cmdProjects)
 
 	// packs
@@ -959,10 +971,10 @@ func cmdRepairLinks(a *Args) int {
 	}
 	var msgs []string
 	switch {
-	case a.Str("mode", "") == "copy" || a.Str("mode", "") == "symlink":
+	case a.Str("mode", "") == "copy" || a.Str("mode", "") == "symlink" || a.Str("mode", "") == "off":
 		msgs, err = core.ConvertClaudeMode(d, a.Str("mode", ""), a.Has("dry-run"))
 	case a.Has("mode") || a.Has("dry-run"):
-		return usage("use --mode copy or --mode symlink with --dry-run")
+		return usage("use --mode copy, symlink or off with --dry-run")
 	default:
 		msgs, err = core.RepairLinks(d)
 	}
