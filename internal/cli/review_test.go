@@ -23,7 +23,8 @@ func TestUsageBeforeExecution(t *testing.T) {
 		{"library", "apply", "--nocommit"}, {"library", "apply", "--strict"},
 		{"agent-setup", "--dryrun"}, {"upstream", "import", "--dryrun"},
 		{"bootstrap", "--pack", "--dry-run"}, {"audit", "--fail-on", "warn"},
-		{"trash", "empty", "--yes=false"},
+		{"trash", "empty", "--yes=false"}, {"trash", "--yes"},
+		{"search", "vue", "--limit", "abc"}, {"recommend", "--extra=x"}, {"upstream", "verify", "-j", "1.5"},
 	} {
 		if rc, _, msg := run(t, args...); rc != 2 || msg == "" {
 			t.Errorf("%v: rc=%d %s", args, rc, msg)
