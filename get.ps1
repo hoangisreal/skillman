@@ -1,6 +1,6 @@
 # get.ps1 - download a prebuilt skillman release for Windows, verify it against SHA256SUMS and install it.
 #   irm https://raw.githubusercontent.com/hoangisreal/skillman/main/get.ps1 | iex
-#   $env:SKILLMAN_VERSION = "v0.3.0"; $env:BIN_DIR = "$HOME\bin"; .\get.ps1
+#   $env:SKILLMAN_VERSION = "v0.4.0"; $env:BIN_DIR = "$HOME\bin"; .\get.ps1
 #   $env:SKILLMAN_DOWNLOAD_URL = "<URL or folder with the archives and SHA256SUMS>"   # mirror or local build
 # Installs skillman.exe into $env:BIN_DIR (default %LOCALAPPDATA%\Programs\skillman). A skillman.exe that is not
 # ours is renamed *.bak-<timestamp>. Does not create a library; run `skillman init`.

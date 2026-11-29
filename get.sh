@@ -1,7 +1,7 @@
 #!/bin/sh
 # get.sh - download a prebuilt skillman release, verify it against SHA256SUMS and install it. No Go needed.
 #   curl -fsSL https://raw.githubusercontent.com/hoangisreal/skillman/main/get.sh | sh
-#   SKILLMAN_VERSION=v0.3.0 BIN_DIR=~/bin sh get.sh
+#   SKILLMAN_VERSION=v0.4.0 BIN_DIR=~/bin sh get.sh
 #   SKILLMAN_DOWNLOAD_URL=<dir with the archives and SHA256SUMS> sh get.sh   # mirror or local build
 # Installs skillman (+ skill-add, skill-search) into $BIN_DIR (default ~/.local/bin). Never overwrites a real
 # file that is not skillman: it is renamed *.bak-<timestamp>. Does not create a library; run `skillman init`.
