@@ -311,11 +311,15 @@ func (t *browseTab) actions(m *Model) []action {
 func (t *browseTab) key(m *Model, msg tea.KeyPressMsg) (tea.Cmd, bool) {
 	k := msg.String()
 	switch k {
-	case "tab":
-		t.setFocus([]int{1, 3, 0, 0}[t.focus])
-		return nil, true
-	case "shift+tab":
-		t.setFocus([]int{3, 0, 1, 1}[t.focus])
+	case "tab", "shift+tab":
+		next := []int{1, 3, 0, 0}[t.focus]
+		if k == "shift+tab" {
+			next = []int{3, 0, 1, 1}[t.focus]
+		}
+		if next == 3 && t.areas.prev.w == 0 { // preview not drawn on a narrow terminal
+			next = []int{1, 0, 0, 0}[t.focus]
+		}
+		t.setFocus(next)
 		return nil, true
 	}
 	switch t.focus {
@@ -454,6 +458,9 @@ func (t *browseTab) view(m *Model, r rect) []string {
 	rest := r.w - tw
 	lw := rest
 	showPrev := r.w >= 110
+	if !showPrev && t.focus == 3 { // the terminal shrank while the preview had focus
+		t.setFocus(1)
+	}
 	if showPrev {
 		lw = rest * 55 / 100
 	}
