@@ -26,7 +26,7 @@ irm https://raw.githubusercontent.com/hoangisreal/skillman/main/get.ps1 | iex
 skillman --version
 ```
 
-Set `SKILLMAN_VERSION=v0.2.0` to pin a release and `BIN_DIR` to choose the directory. The installers do not create a library; the [Quickstart](#quickstart) starts with `skillman init`.
+Set `SKILLMAN_VERSION=v0.3.0` to pin a release and `BIN_DIR` to choose the directory. The installers do not create a library; the [Quickstart](#quickstart) starts with `skillman init`.
 
 <details>
 <summary>Build with Go</summary>
