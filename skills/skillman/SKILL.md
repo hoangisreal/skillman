@@ -61,7 +61,8 @@ installation failed, use `retry_args` after resolving the reported cause.
 - Keep a deliberate local edit: `skillman pin <skill>`. Remove: `skillman remove <skill|@pack>` (to trash,
   `skillman trash list`). Track pre-existing copies: `skillman adopt`.
 - Group skills for reuse: `skillman pack create <name> <skills…> -d "<description>"`, `pack add|rm <pack> <skills…>`.
-- A project-specific skill: `skillman library new <name> -d "<description>"`, edit it, then `skillman add <name>`.
+- A project-specific skill: `skillman new <name> --project -d "<description>"`, then edit it and record the edit
+  with `skillman update <name>`. It stays in this project's `.agents/skills`, out of the shared library.
 
 ## Rules
 - Ask the user before `add`ing more than a handful of skills, before changing packs or the library, and before
