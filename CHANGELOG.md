@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 — 2026-11-29
 
 ### Added
 - `get.sh` (Linux, macOS) and `get.ps1` (Windows PowerShell) install a prebuilt release without Go: they download
