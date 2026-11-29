@@ -1,0 +1,6 @@
+name: dotnet
+description: .NET / C# (ASP.NET Core Web API, EF Core, public API compatibility)
+skills:
+- dotnet-webapi
+- optimizing-ef-core-queries
+- dotnet-breaking-changes

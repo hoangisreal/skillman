@@ -61,7 +61,7 @@ func cmdPack(a *Args) int {
 				outf("    %s\n", strings.Join(all, " "))
 			}
 		}
-		if !a.Has("vendor") {
+		if !a.Has("vendor") && !a.Has("all") {
 			outf("(vendor packs hidden: --vendor)\n")
 		}
 		return 0

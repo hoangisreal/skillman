@@ -19,7 +19,7 @@ skills: []
 
 ## Starter packs
 
-The repository ships 34 stack packs in `packs/`, and `install.sh` copies any you do not have yet. A few examples:
+The repository ships 35 stack packs in `packs/`, and `install.sh` copies any you do not have yet. A few examples:
 
 | Pack | For |
 |---|---|
@@ -27,13 +27,13 @@ The repository ships 34 stack packs in `packs/`, and `install.sh` copies any you
 | `@web-vue` · `@web-react` · `@web-svelte` · `@web-quality` · `@docs-site` | Frontend |
 | `@mobile-rn` · `@flutter` · `@qt` | Mobile and desktop |
 | `@python` · `@data-science` · `@ml-train` · `@ml-tracking` · `@ml-serve` · `@ml-project` · `@vision` · `@llm-apps` | Python, data and AI |
-| `@node-backend` · `@jvm` · `@data-eng` | Backends and pipelines |
+| `@node-backend` · `@jvm` · `@dotnet` · `@data-eng` | Backends and pipelines |
 | `@postgres` · `@nosql` | Databases |
 | `@docker` · `@iac` · `@k8s-gitops` · `@cloudflare` · `@ci-github` | Infrastructure |
 | `@security` · `@research-writing` · `@office-docs` · `@skill-authoring` · `@web3` | Cross-cutting |
 | `@fullstack-vue` · `@fullstack-react` | Composites built only from `extends` |
 
-`skill-add --packs` prints them all with their sizes. Starter packs only list skills that the curated
+`skillman pack list` prints them all with their sizes. Starter packs only list skills that the curated
 `staging/repos.txt` can supply, so they resolve on a fresh library once you import.
 
 ## Vendor packs
@@ -44,7 +44,7 @@ Stack packs are created only when they are missing, so your edits always win.
 
 ## Suggestions
 
-`skill-add --suggest .` reads `package.json`, `pyproject.toml`, `requirements*.txt`, `go.mod`, `Cargo.toml`,
+`skillman suggest` reads `package.json`, `pyproject.toml`, `requirements*.txt`, `go.mod`, `Cargo.toml`,
 `pom.xml`, `build.gradle*`, `*.csproj`, `pubspec.yaml`, `Dockerfile`, `*.tf` and `.github/workflows`, then proposes the
 packs that match, always starting with `@core`.
 
