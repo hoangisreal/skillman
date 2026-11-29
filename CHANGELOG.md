@@ -3,6 +3,10 @@
 ## Unreleased
 
 ### Added
+- `get.sh` (Linux, macOS) and `get.ps1` (Windows PowerShell) install a prebuilt release without Go: they download
+  the archive for the system, check it against the release's `SHA256SUMS`, and stop on a mismatch.
+  `SKILLMAN_VERSION` pins a release, `BIN_DIR` picks the directory, `SKILLMAN_DOWNLOAD_URL` points at a mirror or a
+  local build. CI runs both against the built archives, including a tampered checksum.
 - Stack detection for Rust (`Cargo.toml`), PHP (`composer.json`), Ruby (`Gemfile`, `*.gemspec`) and Swift
   (`Package.swift`), next to Go. `recommend` suggests library skills classified under those stacks.
 - `status --json` reports `matches_manifest` (the copy against the committed manifest, which `verify` checks) and

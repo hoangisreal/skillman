@@ -53,6 +53,38 @@ jobs:
             ./skillman --version
           fi
           SKILL_LIBRARY="$PWD/library" ./skillman init
+      - name: Exercise release installers
+        shell: bash
+        env:
+          SKILLMAN_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'dev' }}
+        run: |
+          set -u
+          tmp="$RUNNER_TEMP"
+          if [[ "$RUNNER_OS" == Windows ]]; then tmp="$(cygpath -u "$RUNNER_TEMP")"; fi
+          mkdir -p "$tmp/bad"
+          cp dist/SHA256SUMS dist/skillman-* "$tmp/bad/"
+          sed -i.orig 's/^[0-9a-f]\{4\}/0000/' "$tmp/bad/SHA256SUMS"
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            win() { cygpath -w "$1"; }
+            for ps in powershell pwsh; do
+              SKILLMAN_DOWNLOAD_URL="$(win "$PWD/dist")" BIN_DIR="$(win "$tmp/bin-$ps")" \
+                $ps -NoProfile -ExecutionPolicy Bypass -File get.ps1
+              "$tmp/bin-$ps/skillman.exe" --version
+              if SKILLMAN_DOWNLOAD_URL="$(win "$tmp/bad")" BIN_DIR="$(win "$tmp/bad-$ps")" \
+                $ps -NoProfile -ExecutionPolicy Bypass -File get.ps1; then
+                echo "$ps installed despite a checksum mismatch"; exit 1
+              fi
+              test ! -e "$tmp/bad-$ps/skillman.exe"
+            done
+          else
+            SKILLMAN_DOWNLOAD_URL="file://$PWD/dist" BIN_DIR="$tmp/bin" sh get.sh
+            "$tmp/bin/skillman" --version
+            test -L "$tmp/bin/skill-add"
+            if SKILLMAN_DOWNLOAD_URL="file://$tmp/bad" BIN_DIR="$tmp/bad-bin" sh get.sh; then
+              echo "get.sh installed despite a checksum mismatch"; exit 1
+            fi
+            test ! -e "$tmp/bad-bin/skillman"
+          fi
   checkout-windows:
     runs-on: windows-latest
     steps:
