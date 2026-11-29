@@ -82,9 +82,11 @@ func init() {
 		"C= self json", cmdDoctor)
 	reg("verify", "[dir] [--json]", "CI check: committed skills match the manifest hashes (needs no library).",
 		"C= json", cmdVerify)
-	reg("audit", "[dir|skill-dir] [-C dir] [--library] [--fail-on review|error|never] [-q] [--json]",
-		"Offline risk scan: hooks, pipe-to-shell, credential reads, broad allowed-tools, symlinks, executables.",
-		"C= fail-on= library q json", cmdAudit)
+	reg("audit", "[dir|skill-dir] [-C dir] [--library] [--fail-on review|error|never] [--max-tokens N] [--format text|json|sarif] [-q] [--json]",
+		"Offline risk scan of every agent skill folder (.agents, .claude, .cursor, .github, .gemini, …): hooks, downloads run "+
+			"by a shell, credential reads, hidden Unicode, HTML-comment instructions, image exfiltration, env exfiltration, "+
+			"symlinks, executables. --format sarif feeds GitHub code scanning; --max-tokens fails when descriptions exceed N.",
+		"C= fail-on= max-tokens= format= library q json", cmdAudit)
 	reg("diff", "<skill> [-C dir]", "Compare library and project copies. For project-only skills, check the recorded manifest hash.", "C=", cmdDiff)
 	reg("update", "[skills…] [-C dir] [--force] [--dry-run] [--json]",
 		"Refresh outdated project copies from the library. Use --dry-run to preview and --force to allow replacing local edits.", "C= force dry-run json", cmdUpdate)
@@ -847,64 +849,6 @@ func cmdVerify(a *Args) int {
 		return fail(err)
 	}
 	return resultsOut(a, core.Verify(d), nil)
-}
-
-func cmdAudit(a *Args) int {
-	lib := a.Has("library")
-	failOn := a.Str("fail-on", "review")
-	switch failOn {
-	case "review", "error", "never":
-	default:
-		return usage("--fail-on requires review, error or never")
-	}
-	if len(a.Pos) > 1 || (a.Has("C") && len(a.Pos) > 0) || (lib && (a.Has("C") || len(a.Pos) > 0)) {
-		return usage("skillman audit [dir|skill-dir | -C dir | --library]")
-	}
-	target := ""
-	if !lib {
-		d, err := projectDir(a, true)
-		if err != nil {
-			return fail(err)
-		}
-		target = d
-	}
-	rep, err := core.Audit(target, lib)
-	if err != nil {
-		return fail(err)
-	}
-	rc := 0
-	if core.AuditFailed(rep, failOn) {
-		rc = 1
-	}
-	if a.Has("json") {
-		printJSON(rep)
-		return rc
-	}
-	icon := map[string]string{"ok": "✓", "info": "·", "review": "!", "error": "✗"}
-	cnt := map[string]int{}
-	for _, r := range rep {
-		cnt[r.Level]++
-		if a.Has("q") && (r.Level == "ok" || r.Level == "info") {
-			continue
-		}
-		ex := ""
-		if len(r.Executables) > 0 {
-			ex = fmt.Sprintf("  (%d executable files)", len(r.Executables))
-		}
-		outf("%s %s%s\n", icon[r.Level], r.Name, ex)
-		for _, m := range r.Errors {
-			outf("    error: %s\n", m)
-		}
-		for _, m := range r.Review {
-			outf("    review: %s\n", m)
-		}
-	}
-	var parts []string
-	for _, lv := range core.AuditLevels {
-		parts = append(parts, fmt.Sprintf("%s=%d", lv, cnt[lv]))
-	}
-	outf("%d skills: %s\n", len(rep), strings.Join(parts, ", "))
-	return rc
 }
 
 func cmdDiff(a *Args) int {

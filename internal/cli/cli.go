@@ -170,7 +170,7 @@ func (c *command) parse(argv []string) (*Args, error) {
 var defaultSubcommand = map[string]string{"trash": "list"}
 
 // intFlags are read with Args.Int, which would otherwise fall back to the default.
-var intFlags = []string{"limit", "extra", "j", "max-per-repo"}
+var intFlags = []string{"limit", "extra", "j", "max-per-repo", "max-tokens"}
 
 func wantsHelp(argv []string) bool {
 	for _, arg := range argv {

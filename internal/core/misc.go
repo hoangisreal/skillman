@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -307,38 +308,96 @@ type AuditReport struct {
 	Errors      []string `json:"errors"`
 	Review      []string `json:"review"`
 	Executables []string `json:"executables"`
+	// Findings locate every error, review signal and executable (for SARIF).
+	Findings []AuditFinding `json:"findings"`
+	Tokens   int            `json:"tokens"` // description tokens the skill adds to every session
 }
 
-func auditTargets(target string, library bool) ([]string, error) {
+// AuditFinding is one located audit result. Level is error, review or info.
+type AuditFinding struct {
+	Rule    string `json:"rule"`
+	Level   string `json:"level"`
+	File    string `json:"file"` // relative to the skill folder, slash-separated
+	Line    int    `json:"line,omitempty"`
+	Message string `json:"message"`
+}
+
+// textExt are files an agent may read as text, so one too large to scan needs review.
+var textExt = set(".md", ".markdown", ".txt", ".json", ".yaml", ".yml", ".toml", ".html", ".htm", ".xml", ".csv", ".mdx")
+
+// auditTarget is a folder to scan and the skill name agents load it under.
+type auditTarget struct{ path, name string }
+
+func auditTargets(target string, library bool) ([]auditTarget, error) {
 	if library {
 		if !IsDir(SKILLS) {
 			return nil, errf("no library skills dir at %s", SKILLS)
 		}
-		var out []string
+		var out []auditTarget
 		for _, e := range SortedDir(SKILLS) {
 			p := filepath.Join(SKILLS, e.Name())
 			if IsDir(p) && !strings.HasPrefix(e.Name(), ".") {
-				out = append(out, p)
+				out = append(out, auditTarget{p, e.Name()})
 			}
 		}
 		return out, nil
 	}
 	t := expand(target)
 	if md := filepath.Join(t, "SKILL.md"); IsFile(md) && !IsSymlink(md) {
-		return []string{t}, nil
+		return []auditTarget{{t, filepath.Base(t)}}, nil
 	}
-	sk := filepath.Join(t, ".agents", "skills")
-	if IsDir(sk) {
-		var out []string
+	if !IsDir(t) {
+		return nil, errf("%s: not a directory", t)
+	}
+	var out []auditTarget
+	scanned := map[string]bool{} // resolved skill folders, so a link to one is not reported twice
+	for _, rel := range AgentSkillRoots {
+		sk := filepath.Join(t, filepath.FromSlash(rel))
+		if !IsDir(sk) {
+			continue
+		}
+		if real, err := filepath.EvalSymlinks(sk); err != nil || !insideDir(real, t) {
+			// The skills folder itself leads out of the project: report the link, read nothing.
+			out = append(out, auditTarget{sk, rel})
+			continue
+		}
 		for _, e := range SortedDir(sk) {
 			p := filepath.Join(sk, e.Name())
-			if (IsDir(p) || IsSymlink(p)) && !strings.HasPrefix(e.Name(), ".") {
-				out = append(out, p)
+			if strings.HasPrefix(e.Name(), ".") || !(IsDir(p) || IsSymlink(p)) {
+				continue
 			}
+			real, err := filepath.EvalSymlinks(p)
+			if err == nil && scanned[pathKey(real)] {
+				continue // e.g. .claude/skills/x -> ../../.agents/skills/x, already scanned
+			}
+			if err == nil && IsSymlink(p) && insideDir(real, t) && IsFile(filepath.Join(real, "SKILL.md")) && !IsSymlink(real) {
+				// A link to a skill folder elsewhere in the project: scan that folder once,
+				// under the link's name, which is the name agents load.
+				scanned[pathKey(real)] = true
+				out = append(out, auditTarget{real, e.Name()})
+				continue
+			}
+			if err == nil {
+				scanned[pathKey(real)] = true
+			}
+			out = append(out, auditTarget{p, e.Name()})
 		}
-		return out, nil
 	}
-	return nil, errf("%s: not a skill dir and no .agents/skills inside", t)
+	return out, nil
+}
+
+// AgentSkillRoots are the project folders where coding agents look for skills
+// (their documentation as of 2026-11; most also read .agents/skills).
+var AgentSkillRoots = []string{".agents/skills", ".claude/skills", ".cursor/skills", ".codex/skills", ".github/skills",
+	".opencode/skills", ".gemini/skills", ".windsurf/skills", ".devin/skills", ".agent/skills", ".kiro/skills", ".roo/skills",
+	".cline/skills", ".clinerules/skills", ".goose/skills", ".kilocode/skills", ".pi/skills"}
+
+func insideDir(p, dir string) bool {
+	if d, err := filepath.EvalSymlinks(dir); err == nil {
+		dir = d
+	}
+	rel, err := filepath.Rel(dir, p)
+	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))
 }
 
 func isExecutable(p string, mode fs.FileMode) bool {
@@ -347,13 +406,13 @@ func isExecutable(p string, mode fs.FileMode) bool {
 
 // Audit is the offline risk scan of a project's skills, one skill dir, or the library.
 func Audit(target string, library bool) ([]AuditReport, error) {
-	dirs, err := auditTargets(target, library)
+	targets, err := auditTargets(target, library)
 	if err != nil {
 		return nil, err
 	}
 	out := []AuditReport{}
-	for _, d := range dirs {
-		out = append(out, auditSkill(d, filepath.Base(d)))
+	for _, at := range targets {
+		out = append(out, auditSkill(at.path, at.name))
 	}
 	return out, nil
 }
@@ -361,25 +420,58 @@ func Audit(target string, library bool) ([]AuditReport, error) {
 func auditSkill(d, name string) AuditReport {
 	if IsSymlink(d) {
 		t, _ := os.Readlink(d)
-		return AuditReport{Name: name, Path: d, Level: "review", Errors: []string{},
-			Review: []string{fmt.Sprintf("skill dir is a symlink -> %s (not scanned)", t)}, Executables: []string{}}
+		msg := fmt.Sprintf("skill dir is a symlink -> %s (not scanned)", t)
+		return AuditReport{Name: name, Path: d, Level: "review", Errors: []string{}, Review: []string{msg}, Executables: []string{},
+			Findings: []AuditFinding{{Rule: "symlink", Level: "review", File: ".", Message: msg}}}
 	}
+	rep := AuditReport{Name: name, Path: d, Errors: []string{}, Review: []string{}, Executables: []string{}, Findings: []AuditFinding{}}
 	errs, warns, _ := CheckSkill(d, name)
-	review := []string{}
+	labels := map[string]bool{}
+	for _, r := range Rules {
+		labels[r.Label] = true
+	}
+	for _, e := range errs {
+		rep.Errors = append(rep.Errors, e)
+		rep.Findings = append(rep.Findings, AuditFinding{Rule: "invalid-skill", Level: "error", File: "SKILL.md", Message: e})
+	}
+	// CheckSkill's own review signals; its rule matches are rescanned below with lines.
 	for _, w := range warns {
-		if strings.HasPrefix(w, "REVIEW:") {
-			review = append(review, strings.TrimPrefix(w, "REVIEW: "))
+		w, ok := strings.CutPrefix(w, "REVIEW: ")
+		if !ok {
+			continue
 		}
+		if label, _, found := strings.Cut(w, " in "); found && labels[label] {
+			continue
+		}
+		rule := "frontmatter-hooks"
+		if strings.Contains(w, "allowed-tools") {
+			rule = "broad-allowed-tools"
+		}
+		rep.Review = append(rep.Review, w)
+		rep.Findings = append(rep.Findings, AuditFinding{Rule: rule, Level: "review", File: "SKILL.md", Line: 1, Message: w})
+	}
+	review := func(rule, file string, line int, msg string) {
+		rep.Review = append(rep.Review, msg)
+		rep.Findings = append(rep.Findings, AuditFinding{Rule: rule, Level: "review", File: file, Line: line, Message: msg})
 	}
 	files := Rglob(d)
 	for _, f := range files {
-		parts := relParts(f.Rel)
-		covered := f.Rel == "SKILL.md" || (len(parts) == 2 && parts[0] == "scripts")
-		if covered || f.IsSymlink() || !f.Mode.IsRegular() {
+		if f.IsSymlink() {
+			review("symlink", f.Rel, 0, "symlink inside skill: "+f.Rel)
 			continue
 		}
+		if !f.Mode.IsRegular() {
+			continue
+		}
+		exe := isExecutable(f.Path, f.Mode)
 		st, err := os.Stat(f.Path)
-		if err != nil || st.Size() > 2_000_000 {
+		if err != nil {
+			continue
+		}
+		if st.Size() > 2_000_000 {
+			if exe || textExt[strings.ToLower(filepath.Ext(f.Rel))] {
+				review("unscanned-file", f.Rel, 0, "file too large to scan (over 2 MB) in "+f.Rel)
+			}
 			continue
 		}
 		raw, err := os.ReadFile(f.Path)
@@ -390,37 +482,46 @@ func auditSkill(d, name string) AuditReport {
 		if len(head) > 8192 {
 			head = head[:8192]
 		}
+		text := string(raw)
 		if strings.IndexByte(string(head), 0) >= 0 {
-			continue // binary
+			parts := relParts(f.Rel)
+			readable := exe || f.Rel == "SKILL.md" || slices.Contains(parts[:len(parts)-1], "scripts") ||
+				textExt[strings.ToLower(filepath.Ext(f.Rel))]
+			if !readable {
+				continue // binary data, not read as instructions
+			}
+			// Agents and shells skip NUL bytes and still read or run the rest.
+			text = strings.ReplaceAll(text, "\x00", "")
 		}
-		for _, l := range SuspiciousLabels(strings.ToValidUTF8(string(raw), "")) {
-			review = append(review, fmt.Sprintf("%s in %s", l, f.Rel))
-		}
-	}
-	exe := []string{}
-	for _, f := range files {
-		if f.IsSymlink() {
-			review = append(review, "symlink inside skill: "+f.Rel)
+		seen := map[string]bool{}
+		for _, m := range ScanText(strings.ToValidUTF8(text, ""), f.Rel) {
+			r, _ := RuleByID(m.Rule)
+			msg := r.Label + " in " + f.Rel
+			rep.Findings = append(rep.Findings, AuditFinding{Rule: m.Rule, Level: "review", File: f.Rel, Line: m.Line, Message: r.Label})
+			if !seen[msg] {
+				seen[msg] = true
+				rep.Review = append(rep.Review, msg)
+			}
 		}
 	}
 	for _, f := range files {
 		if f.Mode.IsRegular() && isExecutable(f.Path, f.Mode) {
-			exe = append(exe, f.Rel)
+			rep.Executables = append(rep.Executables, f.Rel)
+			rep.Findings = append(rep.Findings, AuditFinding{Rule: "executable", Level: "info", File: f.Rel, Message: "executable or script file"})
 		}
 	}
-	if errs == nil {
-		errs = []string{}
-	}
-	level := "ok"
+	rep.Tokens = SkillTokens(d)
 	switch {
-	case len(errs) > 0:
-		level = "error"
-	case len(review) > 0:
-		level = "review"
-	case len(exe) > 0:
-		level = "info"
+	case len(rep.Errors) > 0:
+		rep.Level = "error"
+	case len(rep.Review) > 0:
+		rep.Level = "review"
+	case len(rep.Executables) > 0:
+		rep.Level = "info"
+	default:
+		rep.Level = "ok"
 	}
-	return AuditReport{name, d, level, errs, review, exe}
+	return rep
 }
 
 func AuditFailed(rep []AuditReport, failOn string) bool {

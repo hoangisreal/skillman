@@ -1,0 +1,120 @@
+name: Skillman skill audit
+description: >-
+  Scan the agent skills in a repository (.agents, .claude, .cursor, .github, .gemini, …) for prompt injection, hidden
+  Unicode, exfiltration and risky scripts, report them to code scanning, gate the description token budget and verify
+  the Skillman manifest. Offline; no telemetry.
+author: hoangisreal
+branding:
+  icon: shield
+  color: blue
+inputs:
+  path:
+    description: Directory to scan (the repository root by default).
+    default: .
+  fail-on:
+    description: Fail on `review` signals (default), only on `error`s, or `never`.
+    default: review
+  max-tokens:
+    description: Fail when the skills' descriptions add more than this many tokens to every session. Empty = no limit.
+    default: ""
+  verify:
+    description: Also run `skillman verify` when the directory has a Skillman manifest (.agents/skill-manifest.json).
+    default: "true"
+  sarif-file:
+    description: Where to write the SARIF report.
+    default: skillman.sarif
+  upload-sarif:
+    description: "Upload the SARIF report to GitHub code scanning (needs `security-events: write`)."
+    default: "true"
+  version:
+    description: "Skillman release to install. Default: this action's tag when it is a release tag, else the release this action version ships with."
+    default: v0.4.0 # bumped with every release, so a commit pin installs a fixed release
+  skillman:
+    description: Path to a skillman binary to use instead of downloading a release.
+    default: ""
+outputs:
+  sarif-file:
+    description: Path of the SARIF report.
+    value: ${{ steps.audit.outputs.sarif }}
+  findings:
+    description: Number of findings in the SARIF report.
+    value: ${{ steps.audit.outputs.findings }}
+runs:
+  using: composite
+  steps:
+    - name: Install skillman
+      id: install
+      shell: bash
+      env:
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_SKILLMAN: ${{ inputs.skillman }}
+        ACTION_REF: ${{ github.action_ref }}
+      run: |
+        set -euo pipefail
+        if [ -n "$INPUT_SKILLMAN" ]; then
+          echo "bin=$INPUT_SKILLMAN" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        case "$RUNNER_OS" in Linux|macOS) ;; *) echo "::error::skillman-action runs on Linux and macOS runners"; exit 1 ;; esac
+        version="$INPUT_VERSION"
+        if printf '%s' "$ACTION_REF" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+          version="$ACTION_REF" # uses: hoangisreal/skillman@vX.Y.Z installs that release
+        fi
+        if [ -z "$version" ]; then
+          echo "::error::set the version input (a release tag such as v0.4.0)"; exit 1
+        fi
+        bin="$RUNNER_TEMP/skillman-bin"
+        SKILLMAN_VERSION="$version" BIN_DIR="$bin" sh "$GITHUB_ACTION_PATH/get.sh" > /dev/null
+        echo "bin=$bin/skillman" >> "$GITHUB_OUTPUT"
+        "$bin/skillman" --version
+    - name: Audit skills
+      id: audit
+      shell: bash
+      env:
+        SKILLMAN: ${{ steps.install.outputs.bin }}
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_MAX_TOKENS: ${{ inputs.max-tokens }}
+        INPUT_SARIF: ${{ inputs.sarif-file }}
+      run: |
+        set -uo pipefail
+        args=(audit "$INPUT_PATH" --fail-on "$INPUT_FAIL_ON")
+        if [ -n "$INPUT_MAX_TOKENS" ]; then args+=(--max-tokens "$INPUT_MAX_TOKENS"); fi
+        "$SKILLMAN" "${args[@]}" | tee "$RUNNER_TEMP/skillman-audit.txt"
+        rc=${PIPESTATUS[0]}
+        if grep -q '^no agent skills under' "$RUNNER_TEMP/skillman-audit.txt"; then
+          echo "::warning::skillman found no agent skills under $INPUT_PATH (looked in .agents/skills, .claude/skills, …)"
+        fi
+        "$SKILLMAN" "${args[@]}" --format sarif > "$INPUT_SARIF"
+        if [ ! -s "$INPUT_SARIF" ]; then echo "::error::no SARIF report written"; rc=2; fi
+        findings=$(grep -c '"ruleId"' "$INPUT_SARIF" || true)
+        {
+          echo "rc=$rc"
+          echo "sarif=$INPUT_SARIF"
+          echo "findings=$findings"
+        } >> "$GITHUB_OUTPUT"
+    - name: Upload to code scanning
+      if: always() && inputs.upload-sarif == 'true' && steps.audit.outputs.sarif != ''
+      continue-on-error: true # forks and repositories without code scanning cannot upload
+      uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+      with:
+        sarif_file: ${{ steps.audit.outputs.sarif }}
+        category: skillman
+    - name: Verify the skill manifest
+      if: inputs.verify == 'true'
+      shell: bash
+      env:
+        SKILLMAN: ${{ steps.install.outputs.bin }}
+        INPUT_PATH: ${{ inputs.path }}
+      run: |
+        set -euo pipefail
+        if [ -f "$INPUT_PATH/.agents/skill-manifest.json" ]; then
+          "$SKILLMAN" verify "$INPUT_PATH"
+        else
+          echo "no .agents/skill-manifest.json; skipping verify"
+        fi
+    - name: Result
+      shell: bash
+      env:
+        RC: ${{ steps.audit.outputs.rc }}
+      run: exit "${RC:-1}"

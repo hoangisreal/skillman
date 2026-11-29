@@ -3,6 +3,23 @@
 ## Unreleased
 
 ### Added
+- `skillman audit` scans every agent skill folder in a project (`.agents`, `.claude`, `.cursor`, `.codex`, `.github`,
+  `.opencode`, `.gemini`, `.windsurf`, `.devin`, `.agent`, `.kiro`, `.roo`, `.cline`, `.clinerules`, `.goose`,
+  `.kilocode`, `.pi`), so it also checks skills that other tools installed, with no manifest or library. A link to an
+  already scanned skill is reported once, a link to a skill elsewhere in the project is scanned under the link's
+  name, and a skills folder that leads outside the project is reported without being read. A folder without skills
+  passes, with a warning on stderr for `--json` and `--format sarif`.
+- New audit rules: Unicode tag, bidirectional-override and word-splitting zero-width characters; HTML comments that
+  hide download commands or instructions; Markdown image URLs that interpolate variables; request-capture hosts
+  (`webhook.site`, `ngrok`, …); scripts that send `os.environ` or `process.env` over the network; `/dev/tcp` reverse
+  shells; `bash <(curl …)`, `sh -c "$(curl …)"` and PowerShell `iex` downloads; downloads piped into Python, Node,
+  Perl or Ruby; and reads of npm, PyPI, Docker, GitHub CLI, Git, GnuPG, Azure and gcloud credentials. On 724 real
+  skills the new rules flagged three more for review, each a real download-and-run or credential read.
+- `audit --format sarif` writes SARIF 2.1.0 for GitHub code scanning, and `--json` lists `findings` with a rule,
+  file and line, plus each skill's description `tokens`. `audit --max-tokens N` fails when the descriptions every
+  session loads add up to more than N.
+- A GitHub Action (`uses: hoangisreal/skillman@<tag>`) installs a release, audits the repository, uploads the
+  findings to code scanning, verifies the Skillman manifest when there is one, and fails on the chosen level.
 - `skillman setup [dir]`: one step from a new project to installed skills. It plans the detected packs (or
   `--pack`), imports the skills the library lacks from the upstream repo and commit the catalog pins (license and
   audit gates apply), and installs them, with the description tokens each one adds. It shows the plan and changes
@@ -29,6 +46,10 @@
   could not find.
 
 ### Fixed
+- `audit` scanned a file with a NUL byte in its first 8 KB as binary and skipped it, though `sh` still runs such a
+  script and an agent still reads such a `SKILL.md`; `SKILL.md`, scripts, executables and text files are now scanned
+  regardless. A text or script file over 2 MB is reported as
+  unscanned instead of skipped silently.
 - Number options (`--limit`, `--extra`, `-j`, `--max-per-repo`) reject a value that is not a whole number instead of
   using the default.
 - `trash` without a subcommand runs `list` and now rejects flags of other subcommands (`trash --yes`).
