@@ -907,11 +907,14 @@ func (t *trashTab) actions(m *Model) []action {
 			if e == nil {
 				return nil
 			}
-			msg, err := core.RestoreTrash(e.S("slot"))
-			if err != nil {
-				return m.notify(err.Error(), true)
-			}
-			return tea.Batch(m.notify(msg, false), m.reload(false))
+			slot := e.S("slot")
+			return m.async(m.lang.text("restore")+" …", func(func(string)) tea.Msg {
+				msg, err := core.RestoreTrash(slot)
+				if err != nil {
+					return doneMsg{note: err.Error(), isErr: true}
+				}
+				return doneMsg{note: msg, reload: true}
+			})
 		}},
 		{key: "D", label: "diff vs library", run: func(m *Model) tea.Cmd {
 			e := cur()

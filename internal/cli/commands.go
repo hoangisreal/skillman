@@ -14,59 +14,86 @@ import (
 	"github.com/hoangisreal/skillman/internal/search"
 )
 
-var searchValues = []string{"domain", "stack", "limit", "C"}
+var subcommandFlags = map[string]map[string]string{
+	"pack": {
+		"list": "vendor all v", "ls": "vendor all v", "show": "",
+		"create": "d= description= extends=", "new": "d= description= extends=",
+		"delete": "", "rm-pack": "", "rename": "", "mv": "", "describe": "",
+		"extends": "", "add": "", "rm": "", "remove": "",
+	},
+	"library": {
+		"check": "pack= log json", "apply": "pack= log allow-risky no-commit json",
+		"auto-safe": "pack= log no-commit json", "pending": "json", "duplicates": "json",
+		"rollback": "", "pin": "json", "unpin": "json", "build-packs": "",
+		"rebuild-index": "no-index v json", "validate": "no-index strict v json",
+		"new": "d= description= from-file= lang= no-commit",
+	},
+	"upstream": {
+		"verify": "j= json", "candidates": "ticked new json",
+		"tick":   "tier= max-per-repo= repo= pack= reset line= untick",
+		"import": "dry-run update rename-collisions allow-risky json",
+	},
+	"trash": {"list": "", "restore": "", "empty": "yes"},
+}
 
 func init() {
+	reg("version", "", "Print the build version.", "", func(a *Args) int {
+		if len(a.Pos) != 0 {
+			return usage("skillman version")
+		}
+		outf("%s\n", versionString())
+		return 0
+	})
 	// discovery
 	reg("search", "<words…> [--domain D] [--stack S] [--limit N] [-C dir] [--json]",
 		"Search library skills (ranked: name, then description).\n"+
 			"Query syntax: words · -word (exclude) · tag:web · src:redis · pack:core · domain:backend · stack:vue ·\n"+
-			"nopack · installed · notinstalled (states are read from -C dir, default .).", searchValues, cmdSearch)
+			"nopack · installed · notinstalled (states are read from -C dir, default .).", "domain= stack= limit= C= json legacy", cmdSearch)
 	reg("info", "<skill> [--body] [-C dir] [--json]",
 		"Show one skill: description, source, domain/stacks, packs, token cost, project state; --body adds SKILL.md.",
-		[]string{"C"}, cmdInfo)
+		"C= body json", cmdInfo)
 	reg("browse", "[--domain D] [--stack S] [-C dir] [--json]",
 		"Skills grouped by domain › stack (the TUI Browse tab). Stacks used by the project are marked ★.",
-		[]string{"domain", "stack", "C"}, cmdBrowse)
+		"domain= stack= C= json", cmdBrowse)
 	reg("recommend", "[dir] [--stack ID]… [--task words] [--limit N] [--extra N] [--brief] [--json]",
 		"Recommend skills for a project: detected packs with their skills, plus up to N (default 5, -1 = all)\n"+
 			"other library skills of the same stacks. Shows what is installed and the token cost.",
-		[]string{"stack", "task", "limit", "extra", "C"}, cmdRecommend)
+		"stack= task= limit= extra= C= brief json", cmdRecommend)
 	reg("suggest", "[dir] [--json]", "Suggest packs from the project's manifests (package.json, pyproject.toml, go.mod, …).",
-		[]string{"C"}, cmdSuggest)
+		"C= json", cmdSuggest)
 	reg("taxonomy", "[--default] [--json]",
 		"Print the domain/stack taxonomy. --default prints the built-in YAML to start $SKILL_LIBRARY/taxonomy.yaml.",
-		nil, cmdTaxonomy)
+		"default json", cmdTaxonomy)
 
 	// project
 	reg("add", "<skill|@pack>… [dir] [-C dir] [--force] [--dry-run] [--json]",
-		"Copy skills and packs into a project (.agents/skills + .claude/skills link + manifest).", []string{"C"}, cmdAdd)
+		"Copy skills and packs into a project (.agents/skills + .claude/skills link + manifest).", "C= force dry-run json", cmdAdd)
 	reg("remove", "<skill|@pack>… [-C dir] [--json]",
-		"Remove skills or a pack from a project (to trash; skills still used by another pack stay).", []string{"C"}, cmdRemove)
+		"Remove skills or a pack from a project (to trash; skills still used by another pack stay).", "C= json", cmdRemove)
 	reg("status", "[dir] [-C dir] [--agents [--include-global]] [--json]", "Project skill state, or on-disk skill locations by agent with --agents.",
-		[]string{"C"}, cmdStatus)
+		"C= agents include-global json", cmdStatus)
 	reg("doctor", "[dir] [--self] [--json]", "Check links, drift, shadowing by global skills and the description token budget. --self checks the installed binary, its PATH links, the library and agent setup instead.",
-		[]string{"C"}, cmdDoctor)
+		"C= self json", cmdDoctor)
 	reg("verify", "[dir] [--json]", "CI check: committed skills match the manifest hashes (needs no library).",
-		[]string{"C"}, cmdVerify)
-	reg("audit", "[dir|skill-dir] [--library] [--fail-on review|error|never] [-q] [--json]",
+		"C= json", cmdVerify)
+	reg("audit", "[dir|skill-dir] [-C dir] [--library] [--fail-on review|error|never] [-q] [--json]",
 		"Offline risk scan: hooks, pipe-to-shell, credential reads, broad allowed-tools, symlinks, executables.",
-		[]string{"fail-on"}, cmdAudit)
-	reg("diff", "<skill> [-C dir]", "Unified diff library → project copy.", []string{"C"}, cmdDiff)
+		"C= fail-on= library q json", cmdAudit)
+	reg("diff", "<skill> [-C dir]", "Compare library and project copies. For project-only skills, check the recorded manifest hash.", "C=", cmdDiff)
 	reg("update", "[skills…] [-C dir] [--force] [--dry-run] [--json]",
-		"Refresh outdated project copies from the library. Use --dry-run to preview and --force to allow replacing local edits.", []string{"C"}, cmdUpdate)
-	reg("update-projects", "[--dry-run] [--json]", "Refresh outdated skills in every registered project.", nil, cmdUpdateProjects)
+		"Refresh outdated project copies from the library. Use --dry-run to preview and --force to allow replacing local edits.", "C= force dry-run json", cmdUpdate)
+	reg("update-projects", "[--dry-run] [--json]", "Refresh outdated skills in every registered project.", "dry-run json", cmdUpdateProjects)
 	reg("adopt", "[skills…] [-C dir] [--project] [--json]", "Track skills copied into .agents/skills before the manifest existed. --project tracks them as project skills that do not follow the library.",
-		[]string{"C"}, cmdAdopt)
+		"C= project json", cmdAdopt)
 	reg("new", "<skill> [--project] [-C dir] [-d DESC] [--from-file FILE] [--lang en|vi] [--no-commit]",
 		"Scaffold a skill: in the library, or with --project only in this project (tracked by its manifest, invisible to other projects). --from-file takes a SKILL.md or Markdown body.",
-		[]string{"C", "d", "description", "from-file", "lang"}, cmdNew)
-	reg("pin", "<skills…> [-C dir]", "Keep a project copy as it is (skipped by update, accepted by verify).",
-		[]string{"C"}, func(a *Args) int { return cmdPin(a, true) })
-	reg("unpin", "<skills…> [-C dir]", "Undo pin.", []string{"C"}, func(a *Args) int { return cmdPin(a, false) })
-	reg("repair-links", "[dir] [--mode copy|symlink] [--dry-run]", "Repair Claude skill links or managed copies.", []string{"C", "mode"}, cmdRepairLinks)
-	reg("export", "[-C dir] [--format markdown] [--output file] [--force]", "Export a Markdown list of installed project skills.", []string{"C", "format", "output"}, cmdExport)
-	reg("projects", "[--json]", "Projects registered by skillman (where skills were installed).", nil, cmdProjects)
+		"C= d= description= from-file= lang= project no-commit", cmdNew)
+	reg("pin", "<skills…> [-C dir] [--json]", "Keep a project copy as it is (skipped by update, accepted by verify).",
+		"C= json", func(a *Args) int { return cmdPin(a, true) })
+	reg("unpin", "<skills…> [-C dir] [--json]", "Undo pin.", "C= json", func(a *Args) int { return cmdPin(a, false) })
+	reg("repair-links", "[dir] [--mode copy|symlink] [--dry-run] [--json]", "Repair Claude skill links or managed copies.", "C= mode= dry-run json", cmdRepairLinks)
+	reg("export", "[-C dir] [--format markdown] [--output file] [--force]", "Export a Markdown list of installed project skills.", "C= format= output= force", cmdExport)
+	reg("projects", "[--json]", "Projects registered by skillman (where skills were installed).", "json", cmdProjects)
 
 	// packs
 	reg("pack", "list|show|create|delete|rename|describe|extends|add|rm …",
@@ -76,12 +103,12 @@ func init() {
 			"  pack add <pack> <skills…>                   pack rm <pack> <skills…>\n"+
 			"  pack describe <pack> <description…>         pack extends <pack> [packs…]\n"+
 			"  pack rename <old> <new>                     pack delete <pack>   (to trash)",
-		[]string{"d", "description", "extends"}, cmdPack)
+		"json", cmdPack)
 
 	// library
 	reg("import", "<owner/repo|GitHub URL> [--list] [--skill name ...] [--commit SHA] [-C project] [--dry-run] [--allow-risky] [--json]",
 		"Discover and import GitHub skills into the library. Supply -C to also install the selected skills into a project.",
-		[]string{"skill", "commit", "C"}, cmdImport)
+		"skill= commit= C= list dry-run allow-risky json", cmdImport)
 	reg("library", "check|apply|auto-safe|pending|rollback|pin|unpin|rebuild-index|validate|new|build-packs|duplicates …",
 		"Manage the library and upstream updates:\n"+
 			"  library duplicates [--json]                            near-duplicate skills and their description cost\n"+
@@ -93,24 +120,24 @@ func init() {
 			"  library pin|unpin <skills…>                             freeze a skill against upstream updates\n"+
 			"  library rebuild-index · library validate [--strict] [-v] · library build-packs\n"+
 			"  library new <skill> [-d DESC] [--from-file F] [--lang en|vi] [--no-commit]  scaffold and commit a local skill",
-		[]string{"pack", "d", "description", "from-file", "lang"}, cmdLibrary)
+		"", cmdLibrary)
 	reg("upstream", "verify|candidates|tick|import …",
 		"Import pipeline:\n"+
 			"  upstream verify [repos.txt] [-j 8]       sparse-clone upstream repos, list candidate skills\n"+
 			"  upstream candidates [words] [--ticked] [--new] [--json]\n"+
 			"  upstream tick [--tier T] [--max-per-repo N] [--repo R]… [--pack P]… [--reset] [--line N]… [--untick]\n"+
 			"  upstream import [--dry-run] [--update] [--rename-collisions] [--allow-risky]",
-		[]string{"j", "tier", "max-per-repo", "repo", "pack", "line"}, cmdUpstream)
-	reg("trash", "list|restore <id>|empty --yes [ids…] [-C dir] [--json]", "Removed project copies and deleted packs. Use -C to include the project's fallback trash.", []string{"C"}, cmdTrash)
+		"", cmdUpstream)
+	reg("trash", "list|restore <id>|empty --yes [ids…] [-C dir] [--json]", "Removed project copies and deleted packs. Use -C to include the project's fallback trash.", "C= json", cmdTrash)
 
 	// setup
 	reg("init", "", "Create or refresh the library at $SKILL_LIBRARY: starter packs, repos.txt, the skillman skill, git.",
-		nil, cmdInit)
-	reg("bootstrap", "--pack <core|web-vue|postgres> [--dry-run] [--allow-risky] [--json]", "Preview or import missing starter skills into the library from pinned sources.", []string{"pack"}, cmdBootstrap)
+		"", cmdInit)
+	reg("bootstrap", "--pack <core|web-vue|postgres> [--dry-run] [--allow-risky] [--json]", "Preview or import missing starter skills into the library from pinned sources.", "pack= dry-run allow-risky json", cmdBootstrap)
 	reg("agent-setup", "[--dry-run] [--remove] [--no-claude] [--no-codex]",
 		"Link the skillman skill into ~/.claude/skills (Claude Code, OpenCode) and ~/.agents/skills (Codex),\n"+
-			"so coding agents can use skillman in any project. Never overwrites a real directory.", nil, cmdAgentSetup)
-	reg("tui", "[dir]", "Open the terminal UI (same as running skillman without a command).", nil, func(a *Args) int {
+			"so coding agents can use skillman in any project. Never overwrites a real directory.", "dry-run remove no-claude no-codex", cmdAgentSetup)
+	reg("tui", "[dir]", "Open the terminal UI (same as running skillman without a command).", "", func(a *Args) int {
 		d := ""
 		if len(a.Pos) > 0 {
 			d = a.Pos[0]
@@ -122,15 +149,14 @@ func init() {
 	alias("install", "add")
 	alias("uninstall", "remove")
 	alias("packs", "pack", "list")
-	alias("new", "library", "new")
 	alias("rebuild-index", "library", "rebuild-index")
 	alias("rollback", "library", "rollback")
 	alias("lib-pin", "library", "pin")
 	alias("lib-unpin", "library", "unpin")
 	commands = append(commands,
-		command{name: "expand", hidden: true, run: cmdExpand},
-		command{name: "validate-packs", hidden: true, run: cmdValidatePacks},
-		command{name: "update-library", hidden: true, values: []string{"pack"}, run: cmdUpdateLibraryCompat},
+		command{name: "expand", args: "<packs…>", help: "List the skills in each pack.", hidden: true, run: cmdExpand},
+		command{name: "validate-packs", help: "Validate library pack definitions.", hidden: true, run: cmdValidatePacks},
+		command{name: "update-library", hidden: true, args: "[--check|--apply|--auto-safe] [--pack P]", help: "Check or update the library.", flags: "pack= check apply auto-safe log allow-risky no-commit json", run: cmdUpdateLibraryCompat},
 	)
 }
 
@@ -247,7 +273,23 @@ func cmdInfo(a *Args) int {
 	if err := core.CheckName(name); err != nil {
 		return fail(err)
 	}
+	proj, err := projectDir(a, false)
+	if err != nil {
+		return fail(err)
+	}
+	status, _, err := core.InspectProject(proj)
+	if err != nil {
+		return fail(err)
+	}
+	skill := core.StatusMap(status)[name]
+	state := skill.State
 	d := filepath.Join(core.SKILLS, name)
+	if skill.Scope == core.ProjectSource {
+		if state == "missing" || state == "invalid" {
+			return fail(fmt.Errorf("%s is %s in the project", name, state))
+		}
+		d = core.Dest(proj, name)
+	}
 	if !core.IsFile(filepath.Join(d, "SKILL.md")) {
 		return fail(fmt.Errorf("%s is not in the library (try: skillman search %s)", name, strings.Split(name, "-")[0]))
 	}
@@ -256,14 +298,19 @@ func cmdInfo(a *Args) int {
 		row = &core.IndexRow{Name: name}
 	}
 	pbs := core.PacksBySkill()
+	if skill.Scope == core.ProjectSource {
+		row.Source = core.ProjectSource
+		delete(pbs, name)
+	}
 	core.LoadTaxonomy().Classify(row, pbs[name])
 	src := core.LoadMap(filepath.Join(d, "SOURCE.json"))
-	proj, _ := core.ResolveProject(a.Str("C", "."), false)
-	state := stateMap(proj)[name]
 	if full := core.FullDescription(d); full != "" {
 		row.Description = full
 	}
-	similar := core.WithTokens(core.SimilarSkills(core.LoadIndex(), []string{name})[name])
+	var similar []core.Similar
+	if skill.Scope != core.ProjectSource {
+		similar = core.WithTokens(core.SimilarSkills(core.LoadIndex(), []string{name})[name])
+	}
 	if similar == nil {
 		similar = []core.Similar{}
 	}
@@ -275,9 +322,16 @@ func cmdInfo(a *Args) int {
 		"errors": nzs(errs), "warnings": nzs(warns), "project": proj, "state": state,
 		"install": "skillman add " + name,
 	}
+	if skill.Scope == core.ProjectSource {
+		delete(info, "install")
+		info["commit"] = nil
+	}
 	body := ""
 	if a.Has("body") {
-		body, _ = core.ReadText(filepath.Join(d, "SKILL.md"))
+		body, err = core.ReadText(filepath.Join(d, "SKILL.md"))
+		if err != nil {
+			return fail(err)
+		}
 		info["body"] = body
 	}
 	if a.Has("json") {
@@ -394,9 +448,9 @@ func cmdRecommend(a *Args) int {
 	if err != nil {
 		return usage(err.Error())
 	}
-	rows, err := catalog.Index()
-	if err != nil {
-		return fail(err)
+	rows, libraryErr := catalog.Index()
+	if libraryErr != nil && (core.IsDir(core.SKILLS) || core.MissingDirObstacle(core.SKILLS) != nil) {
+		return fail(libraryErr)
 	}
 	limit, err := strconv.Atoi(a.Str("limit", "5"))
 	if err != nil || limit < 1 || (a.Has("limit") && a.Str("limit", "") == "") {
@@ -406,6 +460,9 @@ func cmdRecommend(a *Args) int {
 	rec := search.Rank(catalog, d, rows, a.Str("task", ""), limit, a.Int("extra", 5), brief, declared...)
 	if rec.Err != nil {
 		return fail(rec.Err)
+	}
+	if libraryErr != nil && len(rec.Rows) == 0 {
+		return fail(libraryErr)
 	}
 	if a.Has("json") {
 		if brief {
@@ -602,7 +659,7 @@ func cmdAdd(a *Args) int {
 				continue
 			}
 			dest := core.Dest(d, r.Name)
-			if rel, err := filepath.Rel(mustWd(), dest); err == nil {
+			if rel, err := filepath.Rel(mustWd(), dest); err == nil && filepath.IsLocal(rel) {
 				dest = rel
 			}
 			outf("✓ %s: %s → %s (+ .claude/skills)\n", r.Name, r.Message, dest)
@@ -758,25 +815,27 @@ func cmdVerify(a *Args) int {
 
 func cmdAudit(a *Args) int {
 	lib := a.Has("library")
-	if lib && len(a.Pos) > 0 {
-		return fail(fmt.Errorf("give either a target or --library, not both"))
+	failOn := a.Str("fail-on", "review")
+	switch failOn {
+	case "review", "error", "never":
+	default:
+		return usage("--fail-on requires review, error or never")
 	}
-	target := "."
-	if len(a.Pos) > 0 {
-		target = a.Pos[0]
+	if len(a.Pos) > 1 || (a.Has("C") && len(a.Pos) > 0) || (lib && (a.Has("C") || len(a.Pos) > 0)) {
+		return usage("skillman audit [dir|skill-dir | -C dir | --library]")
 	}
+	target := ""
 	if !lib {
-		t, err := core.ResolveProject(target, false)
+		d, err := projectDir(a, true)
 		if err != nil {
 			return fail(err)
 		}
-		target = t
+		target = d
 	}
 	rep, err := core.Audit(target, lib)
 	if err != nil {
 		return fail(err)
 	}
-	failOn := a.Str("fail-on", "review")
 	rc := 0
 	if core.AuditFailed(rep, failOn) {
 		rc = 1
@@ -823,7 +882,15 @@ func cmdDiff(a *Args) int {
 	if err != nil {
 		return fail(err)
 	}
-	outf("%s", core.DiffText(filepath.Join(core.SKILLS, a.Pos[0]), core.Dest(d, a.Pos[0]), "library", "project", 0))
+	status, _, err := core.InspectProject(d)
+	if err != nil {
+		return fail(err)
+	}
+	s, ok := core.StatusMap(status)[a.Pos[0]]
+	if !ok {
+		s = core.SkillStatus{Name: a.Pos[0], InLibrary: core.IsFile(filepath.Join(core.SKILLS, a.Pos[0], "SKILL.md"))}
+	}
+	outf("%s\n", strings.TrimSuffix(core.ProjectDiff(d, s), "\n"))
 	return 0
 }
 
@@ -1065,7 +1132,9 @@ func cmdInit(a *Args) int {
 		os.WriteFile(gi, []byte(".cache/\n__pycache__/\n*.pyc\n.claude/\n.mcp.json\n"), 0o644)
 	}
 	if !core.IsDir(filepath.Join(core.LIB, ".git")) {
-		core.Git([]string{"init", "-q"}, core.LIB, 30)
+		if r := core.Git([]string{"init", "-q"}, core.LIB, 30); r.Code != 0 {
+			return fail(fmt.Errorf("git init failed: %s", strings.TrimSpace(r.Stderr)))
+		}
 	}
 	// a dangling scripts link left by skillman <= 0.1 (python) installs
 	if sl := filepath.Join(core.LIB, "scripts"); core.IsSymlink(sl) && !core.Exists(sl) {
@@ -1076,11 +1145,11 @@ func cmdInit(a *Args) int {
 		return fail(err)
 	}
 	// Give a new library a first commit, so later changes show up as reviewable diffs.
-	if core.Git([]string{"rev-parse", "--verify", "-q", "HEAD"}, core.LIB, 30).Code != 0 {
-		core.Git([]string{"add", "-A"}, core.LIB, 60)
-		if core.Git([]string{"commit", "-q", "-m", "Initialize skill library"}, core.LIB, 60).Code == 0 {
-			outf("committed the new library\n")
-		}
+	created, err := core.InitializeLibraryHistory()
+	if err != nil {
+		errfln("warning: could not initialize library history: %v", err)
+	} else if created {
+		outf("committed the new library\n")
 	}
 	outf("library ready at %s (%d skills)\n", core.LIB, len(core.LibraryNames()))
 	outf("Preview starter sources: skillman bootstrap --pack core --dry-run\n")
@@ -1175,7 +1244,7 @@ func cmdAgentSetup(a *Args) int {
 // ───────────── skill-add (legacy entry point) ─────────────
 
 func skillAdd(argv []string) int {
-	if len(argv) == 0 || argv[0] == "-h" || argv[0] == "--help" {
+	if len(argv) == 0 || wantsHelp(argv) {
 		outf(`skill-add — copy skills or whole packs from the cold library into a project.
   skill-add <name|@pack>... [target-dir]   (target-dir defaults to ".")
   skill-add -C <dir> <name|@pack>...       (explicit target dir)
@@ -1190,15 +1259,21 @@ Tracked in <dir>/.agents/skill-manifest.json. Manage with: skillman (TUI) or ski
 	}
 	switch argv[0] {
 	case "--list", "--all-list":
+		if len(argv) != 1 {
+			return usage("skill-add --list")
+		}
 		for _, n := range core.LibraryNames() {
 			outf("%s\n", n)
 		}
 		return 0
 	case "--packs":
-		return find("pack").run(parse([]string{"list"}))
+		return Run("skillman", append([]string{"pack", "list"}, argv[1:]...))
 	case "--suggest":
 		// Same advice as recommend: a short list of skills, with whole packs as an aside.
-		a := parse(argv[1:], find("recommend").values...)
+		a, err := find("recommend").parse(argv[1:])
+		if err != nil {
+			return usage(err.Error())
+		}
 		if a.Has("json") {
 			return cmdSuggest(a) // unchanged JSON for scripts: {"project", "packs"}
 		}
@@ -1220,8 +1295,5 @@ Tracked in <dir>/.agents/skill-manifest.json. Manage with: skillman (TUI) or ski
 		}
 		return 0
 	}
-	if !core.IsDir(core.SKILLS) {
-		return fail(fmt.Errorf("library not found: %s (set SKILL_LIBRARY)", core.LIB))
-	}
-	return cmdAdd(parse(argv, "C"))
+	return Run("skillman", append([]string{"add"}, argv...))
 }

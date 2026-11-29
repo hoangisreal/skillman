@@ -2,6 +2,7 @@ package tui
 
 import (
 	"strings"
+	"unicode/utf8"
 
 	"github.com/charmbracelet/x/ansi"
 	"github.com/hoangisreal/skillman/internal/core"
@@ -14,6 +15,9 @@ func renderMarkdown(locale language, text string, w int, maxBytes int) []string 
 		w = 10
 	}
 	if maxBytes > 0 && len(text) > maxBytes {
+		for maxBytes > 0 && !utf8.RuneStart(text[maxBytes]) {
+			maxBytes--
+		}
 		text = text[:maxBytes] + "\n\n" + locale.text("… (truncated; enter = full view)")
 	}
 	var out []string
@@ -57,7 +61,7 @@ func renderMarkdown(locale language, text string, w int, maxBytes int) []string 
 			}
 			return
 		}
-		bw := len([]rune(bullet))
+		bw := ansi.StringWidth(bullet)
 		for i, l := range wrapPlain(text, w-len(pad)-bw) {
 			if i == 0 {
 				out = append(out, pad+stAccent.Render(bullet)+inline(l))

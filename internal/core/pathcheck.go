@@ -54,6 +54,26 @@ func ExplainFSError(err error) error {
 	return err
 }
 
+// MissingDirObstacle reports a blocked ancestor of a missing directory.
+// A missing path under a writable directory is an ordinary first-time setup.
+func MissingDirObstacle(path string) error {
+	for p := path; ; p = filepath.Dir(p) {
+		info, err := os.Stat(p)
+		switch {
+		case err == nil:
+			if !info.IsDir() {
+				return errf("%s", occupiedReason(p, info))
+			}
+			return WritableDir(p)
+		case !os.IsNotExist(err) && !errors.Is(err, syscall.ENOTDIR):
+			return ExplainFSError(err)
+		}
+		if p == filepath.Dir(p) {
+			return err
+		}
+	}
+}
+
 // StateWarnings explains what an install cannot record when the state
 // directory (project registry and trash) is not writable.
 func StateWarnings() []string {

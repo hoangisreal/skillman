@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"github.com/charmbracelet/x/ansi"
 	"path/filepath"
 	"strings"
 
@@ -14,21 +15,20 @@ import (
 type preview struct {
 	v     viewer
 	key   string
-	width int
 	cache map[string][]string
 	order []string
 }
 
 func (p *preview) show(m *Model, name string, w int) {
-	if name == p.key && w == p.width {
+	ck := string(m.lang) + "\x00" + name + "\x00" + itoa(w)
+	if ck == p.key {
 		return
 	}
-	p.key, p.width = name, w
+	p.key = ck
 	if name == "" {
 		p.v.set(nil)
 		return
 	}
-	ck := name + "\x00" + itoa(w)
 	if p.cache == nil {
 		p.cache = map[string][]string{}
 	}
@@ -90,7 +90,7 @@ func newLibraryTab(m *Model) *libraryTab {
 	t := &libraryTab{split: defaultLibrarySplit, focus: 1}
 	t.q.placeholder = "search: words · -word · tag:web · src:redis · pack:core · domain:backend · stack:vue · nopack · installed"
 	t.tbl = newTable(column{title: " ", width: 1}, column{title: "skill", flex: 5}, column{title: "domain › stack", flex: 4},
-		column{title: "source", flex: 4}, column{title: "project", width: 9}, column{title: "packs", flex: 3})
+		column{title: "source", flex: 4}, column{title: "project", width: 12}, column{title: "packs", flex: 3})
 	t.tbl.focused = true
 	t.tbl.empty = "no skills match"
 	t.tbl.keyOf = func(i int) string { return m.d.ix.Docs[t.hits[i]].Row.Name }
@@ -319,9 +319,9 @@ func (t *libraryTab) view(m *Model, r rect) []string {
 		info += " · " + m.lang.format("%d selected", n)
 	}
 	t.q.area = rect{r.x, r.y, r.w, 1}
-	qline := t.q.render(m.lang, r.w-len([]rune(info))-1, stAccentB.Render("/ ")) + " " + stDim.Render(info)
+	qline := t.q.render(m.lang, r.w-ansi.StringWidth(info)-1, stAccentB.Render("/ ")) + " " + stDim.Render(info)
 	if len(t.tbl.sel) > 0 {
-		qline = t.q.render(m.lang, r.w-len([]rune(info))-1, stAccentB.Render("/ ")) + " " + stSel.Render(info)
+		qline = t.q.render(m.lang, r.w-ansi.StringWidth(info)-1, stAccentB.Render("/ ")) + " " + stSel.Render(info)
 	}
 	lw := int(float64(r.w) * t.split)
 	if r.w < 90 { // narrow terminal: list only, preview on enter

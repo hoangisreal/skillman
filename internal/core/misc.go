@@ -25,6 +25,24 @@ func splitKeepEnds(s string) []string {
 	return parts
 }
 
+// ProjectDiff compares against the source available for this skill. A
+// project-only manifest records a tree hash, so it can report drift only.
+func ProjectDiff(project string, s SkillStatus) string {
+	if s.State == "invalid" || (s.Scope == ProjectSource && s.State == "missing") {
+		return "Project skill is " + s.State + "."
+	}
+	if s.Scope == ProjectSource {
+		if s.MatchesManifest != nil && *s.MatchesManifest {
+			return "The project skill matches its recorded manifest hash."
+		}
+		return "The project skill differs from its recorded manifest hash. Run skillman update to record the edit."
+	}
+	if !s.InLibrary {
+		return "No library version is available for comparison."
+	}
+	return DiffText(filepath.Join(SKILLS, s.Name), Dest(project, s.Name), "library", "project", 0)
+}
+
 // DiffText is a unified diff of two skill dirs (Python diff_text).
 func DiffText(a, b, labelA, labelB string, maxLines int) string {
 	if maxLines <= 0 {
@@ -410,6 +428,9 @@ func AuditFailed(rep []AuditReport, failOn string) bool {
 		return false
 	}
 	bar := levelIndex(failOn)
+	if bar < 0 {
+		return false
+	}
 	for _, r := range rep {
 		if levelIndex(r.Level) >= bar {
 			return true

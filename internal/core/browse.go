@@ -1,6 +1,7 @@
 package core
 
 import (
+	"path/filepath"
 	"sort"
 	"strings"
 )
@@ -146,6 +147,7 @@ type RecGroup struct {
 }
 
 type Recommendation struct {
+	Rows         []IndexRow        `json:"-"` // library rows with this project's private skills overlaid
 	HasStack     bool              `json:"-"`
 	Err          error             `json:"-"`
 	Project      string            `json:"project"`
@@ -184,6 +186,9 @@ func (c *RecommendationCatalog) Index() ([]IndexRow, error) {
 		return rows, nil
 	}
 	if !IsDir(SKILLS) {
+		if err := MissingDirObstacle(SKILLS); err != nil {
+			return nil, errf("cannot access library at %s: %v", LIB, err)
+		}
 		return nil, errf("library not found: %s (run: skillman init, or set SKILL_LIBRARY)", LIB)
 	}
 	rows, _, _, err := rebuildIndex(true, c.tax, c.bySkill)
@@ -241,7 +246,11 @@ func (c *RecommendationCatalog) pack(name string) (*Pack, error) {
 
 // ResolveRecSkill checks indexed metadata against the current library.
 func ResolveRecSkill(s RecSkill) RecSkill {
-	dir := SKILLS + "/" + s.Name
+	if s.Source == ProjectSource && !s.InLibrary {
+		s.Tokens = DescriptionTokens(s.Name, s.Description)
+		return s
+	}
+	dir := filepath.Join(SKILLS, s.Name)
 	if s.InLibrary && IsFile(dir+"/SKILL.md") {
 		s.Tokens = SkillTokens(dir)
 		if full := FullDescription(dir); full != "" {
@@ -287,6 +296,25 @@ func (c *RecommendationCatalog) DeclaredSignals(ids []string) ([]Suggestion, err
 	return signals, nil
 }
 
+// Private skills shadow a namesake from the shared index in this project only.
+func (c *RecommendationCatalog) projectRows(project string, library []IndexRow, states map[string]SkillStatus, status []SkillStatus) []IndexRow {
+	rows := make([]IndexRow, 0, len(library))
+	for _, row := range library {
+		if states[row.Name].Scope != ProjectSource {
+			rows = append(rows, row)
+		}
+	}
+	for _, s := range status {
+		if s.Scope != ProjectSource || s.MatchesManifest == nil {
+			continue
+		}
+		row := IndexRow{Name: s.Name, Description: FullDescription(Dest(project, s.Name)), Source: ProjectSource}
+		c.tax.Classify(&row, nil)
+		rows = append(rows, row)
+	}
+	return rows
+}
+
 // Candidates builds groups from index metadata, leaving filesystem checks to the caller.
 func (c *RecommendationCatalog) Candidates(d string, rows []IndexRow, extra int, declared ...Suggestion) Recommendation {
 	tax := c.tax
@@ -299,11 +327,17 @@ func (c *RecommendationCatalog) Candidates(d string, rows []IndexRow, extra int,
 		return Recommendation{Project: d, Err: err}
 	}
 	st := StatusMap(status)
+	for _, s := range status {
+		if s.Scope == ProjectSource {
+			rows = c.projectRows(d, rows, st, status)
+			break
+		}
+	}
 	byName := map[string]*IndexRow{}
 	for i := range rows {
 		byName[rows[i].Name] = &rows[i]
 	}
-	rec := Recommendation{Project: d, Budget: TokenBudgetOf(d), ProjectState: []string{}, States: map[string]string{}, Deps: ProjectDependencies(d)}
+	rec := Recommendation{Rows: rows, Project: d, Budget: TokenBudgetOf(d), ProjectState: []string{}, States: map[string]string{}, Deps: ProjectDependencies(d)}
 	for _, s := range status {
 		rec.ProjectState = append(rec.ProjectState, s.Name)
 		rec.States[s.Name] = s.State
@@ -335,7 +369,7 @@ func (c *RecommendationCatalog) Candidates(d string, rows []IndexRow, extra int,
 		mk := func(name string, inPack bool) RecSkill {
 			r := RecSkill{Name: name, InPack: inPack, State: st[name].State}
 			if row := byName[name]; row != nil && KEBAB.MatchString(name) {
-				r.Description, r.Source, r.InLibrary = row.Description, row.Source, true
+				r.Description, r.Source, r.InLibrary = row.Description, row.Source, row.Source != ProjectSource
 			} else {
 				r.Description = "⚠ not in library"
 			}

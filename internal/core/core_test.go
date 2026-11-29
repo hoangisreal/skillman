@@ -521,13 +521,27 @@ func TestBootstrapPinnedSource(t *testing.T) {
 	if err := os.WriteFile(queue, []byte("existing selections"), 0644); err != nil {
 		t.Fatal(err)
 	}
+	sh(t, LIB, "git", "add", "staging/CANDIDATES.md")
+	before := sh(t, LIB, "git", "rev-parse", "HEAD")
 	items, err := bootstrapSkills(names, sources, true, false)
 	if err != nil || items[0].Status != "planned" || items[1].Status != "already_present" || items[2].Status != "unavailable" || Exists(filepath.Join(SKILLS, "example")) {
 		t.Fatal(items, err)
 	}
+	if got := sh(t, LIB, "git", "rev-parse", "HEAD"); got != before {
+		t.Fatal("dry run created a commit")
+	}
 	items, err = bootstrapSkills(names, sources, false, false)
 	if err != nil || items[0].Status != "imported" {
 		t.Fatal(items, err)
+	}
+	if r := Git([]string{"ls-tree", "--name-only", "HEAD", "--", "skills/example"}, LIB, 30); strings.TrimSpace(r.Stdout) != "skills/example" {
+		t.Fatal("bootstrap did not commit the imported skill")
+	}
+	if staged := sh(t, LIB, "git", "diff", "--cached", "--name-only"); staged != "staging/CANDIDATES.md" {
+		t.Fatalf("unexpected staged paths after bootstrap: %s", staged)
+	}
+	if dirty := sh(t, LIB, "git", "status", "--porcelain", "--", "skills/example", "INDEX.json", "INDEX.md", "VALIDATION.md"); dirty != "" {
+		t.Fatalf("uncommitted bootstrap files: %s", dirty)
 	}
 	dir := filepath.Join(SKILLS, "example")
 	if !IsFile(filepath.Join(dir, "UPSTREAM-LICENSE.txt")) || LoadMap(filepath.Join(dir, "SOURCE.json"))["commit"] != commit {

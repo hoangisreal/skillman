@@ -23,7 +23,7 @@ type projectTab struct {
 
 func newProjectTab(m *Model) *projectTab {
 	t := &projectTab{}
-	t.tbl = newTable(column{title: " ", width: 1}, column{title: "skill", flex: 4}, column{title: "state", width: 10},
+	t.tbl = newTable(column{title: " ", width: 1}, column{title: "skill", flex: 4}, column{title: "state", width: 12},
 		column{title: "packs", flex: 3}, column{title: "pin", width: 4}, column{title: "link", width: 6}, column{title: "source", flex: 4})
 	t.tbl.focused = true
 	t.tbl.empty = "no skills in this project yet — 2 Browse or 1 Library, then i; or s = suggest packs"
@@ -99,7 +99,7 @@ func (t *projectTab) actions(m *Model) []action {
 			}
 			var risky []string
 			for _, n := range names {
-				if s := m.d.st[n].State; s == "modified" || s == "conflict" {
+				if s := m.d.st[n]; s.Scope != core.ProjectSource && s.InLibrary && (s.State == "modified" || s.State == "conflict") {
 					risky = append(risky, n)
 				}
 			}
@@ -120,7 +120,7 @@ func (t *projectTab) actions(m *Model) []action {
 			if k == "" {
 				return nil
 			}
-			m.push(newTextModal(m.lang.format("diff library ↔ project: %s", k), core.DiffText(filepath.Join(core.SKILLS, k), core.Dest(p, k), "library", "project", 0)))
+			m.push(newTextModal(m.lang.text("diff")+" · "+k, m.lang.text(core.ProjectDiff(p, m.d.st[k]))))
 			return nil
 		}},
 		{key: "x", label: "remove", run: func(m *Model) tea.Cmd {
@@ -165,22 +165,18 @@ func (t *projectTab) actions(m *Model) []action {
 			return nil
 		}},
 		{key: "E", label: "export list", run: func(m *Model) tea.Cmd {
-			markdown, err := core.ExportMarkdown(p)
-			if err != nil {
-				return m.notify(err.Error(), true)
-			}
-			view := newMDModal(m.lang.text("Export project skills"), markdown)
-			view.accept = func(m *Model) tea.Cmd {
-				m.push(ask(m.lang.text("Save Markdown to"), filepath.Join(p, "project-skills.md"), "", func(m *Model, path string) tea.Cmd {
-					if path == "" {
-						return nil
+			return m.async(m.lang.text("Export project skills"), func(func(string)) tea.Msg {
+				markdown, err := core.ExportMarkdown(p)
+				if err != nil {
+					return doneMsg{note: err.Error(), isErr: true}
+				}
+				return doneMsg{then: func(m *Model) tea.Cmd {
+					if m.project == p && m.tab() == t {
+						m.showSkillExport(p, markdown)
 					}
-					return m.saveSkillExport(path, markdown, false)
-				}))
-				return nil
-			}
-			m.push(view)
-			return nil
+					return nil
+				}}
+			})
 		}},
 		{key: "o", label: "doctor", run: func(m *Model) tea.Cmd {
 			lang := m.lang
@@ -256,8 +252,33 @@ func (t *projectTab) actions(m *Model) []action {
 		}},
 		{key: "ctrl+a", label: "select all", run: func(m *Model) tea.Cmd { t.tbl.selectAll(); return nil }, hidden: true},
 		{key: "esc", label: "clear selection", run: func(m *Model) tea.Cmd { t.tbl.sel = map[string]bool{}; return nil }, hidden: true},
-		{key: "enter", label: "open", run: func(m *Model) tea.Cmd { return m.openSkill(t.tbl.current()) }, hidden: true},
+		{key: "enter", label: "open", run: func(m *Model) tea.Cmd { return t.open(m) }, hidden: true},
 	}
+}
+
+func (t *projectTab) open(m *Model) tea.Cmd {
+	name := t.tbl.current()
+	if name == "" {
+		return nil
+	}
+	if m.d.st[name].State == "invalid" {
+		return m.notify(m.lang.text("invalid"), true)
+	}
+	return m.openSkillFile(name, m.lang.text("project"), core.Dest(m.project, name))
+}
+
+func (m *Model) showSkillExport(project, markdown string) {
+	view := newMDModal(m.lang.text("Export project skills"), markdown)
+	view.accept = func(m *Model) tea.Cmd {
+		m.push(ask(m.lang.text("Save Markdown to"), filepath.Join(project, "project-skills.md"), "", func(m *Model, path string) tea.Cmd {
+			if path == "" {
+				return nil
+			}
+			return m.saveSkillExport(path, markdown, false)
+		}))
+		return nil
+	}
+	m.push(view)
 }
 
 func (m *Model) saveSkillExport(path, markdown string, overwrite bool) tea.Cmd {
@@ -320,7 +341,7 @@ func (t *projectTab) showSuggestions(m *Model, rec search.Recommendation, task s
 		}
 		label := fmt.Sprintf("%s (%s) · +%dt %s", chosen.Reason, m.lang.text(chosen.Evidence), chosen.AddedTokens, m.lang.text(chosen.State))
 		action := preview
-		if chosen.State == "ok" {
+		if chosen.State == "ok" || chosen.Source == core.ProjectSource {
 			action = use
 		}
 		options = append(options, option{action, label})
@@ -349,6 +370,9 @@ func (t *projectTab) showSuggestions(m *Model, rec search.Recommendation, task s
 			opts := make([]option, 0, len(m.d.rows))
 			seen := map[string]bool{}
 			for _, c := range rec.Shortlist {
+				if c.Source == core.ProjectSource {
+					continue
+				}
 				opts = append(opts, option{c.Name, c.Description})
 				seen[c.Name] = true
 			}
@@ -418,7 +442,7 @@ func (t *projectTab) key(m *Model, msg tea.KeyPressMsg) (tea.Cmd, bool) {
 }
 
 func (t *projectTab) mouse(m *Model, msg tea.MouseMsg) tea.Cmd {
-	cmd, _ := listMouse(m, t.tbl, msg, func() tea.Cmd { return m.openSkill(t.tbl.current()) }, true)
+	cmd, _ := listMouse(m, t.tbl, msg, func() tea.Cmd { return t.open(m) }, true)
 	return cmd
 }
 

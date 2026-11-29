@@ -9,7 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime/debug"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -91,38 +91,80 @@ func (a *Args) Int(k string, def int) int {
 	return def
 }
 
-// parse splits argv into positionals, value flags (named in valueFlags) and boolean flags.
-// Flags may appear anywhere; "--" ends flag parsing; "--k=v" is accepted.
-func parse(argv []string, valueFlags ...string) *Args {
-	vf := map[string]bool{}
-	for _, f := range valueFlags {
-		vf[f] = true
+// A trailing "=" declares a required value. Grouped commands also validate
+// each option against the chosen subcommand, including flags before its name.
+func (c *command) parse(argv []string) (*Args, error) {
+	flags := strings.Fields(c.flags)
+	for _, spec := range subcommandFlags[c.name] {
+		flags = append(flags, strings.Fields(spec)...)
 	}
 	a := &Args{vals: map[string][]string{}, bools: map[string]bool{}}
+	var used []string
 	for i := 0; i < len(argv); i++ {
 		s := argv[i]
 		if s == "--" {
 			a.Pos = append(a.Pos, argv[i+1:]...)
 			break
 		}
-		if len(s) < 2 || s[0] != '-' || isNumber(s) {
+		if !isOption(s) {
 			a.Pos = append(a.Pos, s)
 			continue
 		}
-		k := strings.TrimLeft(s, "-")
-		if key, v, ok := strings.Cut(k, "="); ok {
+		key, v, inline := strings.Cut(strings.TrimPrefix(s[1:], "-"), "=")
+		switch {
+		case slices.Contains(flags, key+"="):
+			if !inline {
+				if i+1 == len(argv) || isOption(argv[i+1]) {
+					return nil, fmt.Errorf("missing value for %s", s)
+				}
+				i++
+				v = argv[i]
+			}
+			if strings.TrimSpace(v) == "" && key != "task" {
+				return nil, fmt.Errorf("missing value for %s", s)
+			}
 			a.vals[key] = append(a.vals[key], v)
-			continue
+			used = append(used, key+"=")
+		case slices.Contains(flags, key):
+			if inline {
+				return nil, fmt.Errorf("flag %s does not take a value", s)
+			}
+			a.bools[key] = true
+			used = append(used, key)
+		case c.name == "search" && !strings.HasPrefix(s, "--"):
+			a.Pos = append(a.Pos, s) // search query exclusion, e.g. -react
+		default:
+			return nil, fmt.Errorf("unknown flag %s for %s", s, c.name)
 		}
-		if vf[k] && i+1 < len(argv) {
-			a.vals[k] = append(a.vals[k], argv[i+1])
-			i++
-			continue
-		}
-		a.bools[k] = true
 	}
-	return a
+	if subs := subcommandFlags[c.name]; subs != nil && len(a.Pos) > 0 {
+		spec, ok := subs[a.Pos[0]]
+		if !ok {
+			return nil, fmt.Errorf("unknown %s subcommand %q", c.name, a.Pos[0])
+		}
+		allowed := strings.Fields(c.flags + " " + spec)
+		for _, key := range used {
+			if !slices.Contains(allowed, key) {
+				return nil, fmt.Errorf("unexpected flag --%s for %s %s", strings.TrimSuffix(key, "="), c.name, a.Pos[0])
+			}
+		}
+	}
+	return a, nil
 }
+
+func wantsHelp(argv []string) bool {
+	for _, arg := range argv {
+		if arg == "--" {
+			break
+		}
+		if arg == "--help" || arg == "-h" {
+			return true
+		}
+	}
+	return false
+}
+
+func isOption(s string) bool { return len(s) > 1 && s[0] == '-' && !isNumber(s) }
 
 func isNumber(s string) bool { _, err := strconv.Atoi(s); return err == nil }
 
@@ -211,42 +253,20 @@ func projectDir(a *Args, posIsDir bool) (string, error) {
 
 type command struct {
 	name, args, help string
-	values           []string
+	flags, target    string
+	prefix           []string
 	run              func(a *Args) int
 	hidden           bool
 }
 
 var commands []command
 
-func reg(name, args, help string, values []string, run func(a *Args) int) {
-	commands = append(commands, command{name: name, args: args, help: help, values: values, run: run})
+func reg(name, args, help, flags string, run func(a *Args) int) {
+	commands = append(commands, command{name: name, args: args, help: help, flags: flags, run: run})
 }
 
 func alias(name, target string, prefix ...string) {
-	commands = append(commands, command{name: name, hidden: true, run: func(a *Args) int {
-		c := find(target)
-		a2 := parse(append(append([]string{}, prefix...), a.raw()...), c.values...)
-		return c.run(a2)
-	}})
-}
-
-// raw reconstructs argv (used by aliases that re-parse with another flag set).
-func (a *Args) raw() []string {
-	out := append([]string{}, a.Pos...)
-	keys := make([]string, 0)
-	for k := range a.bools {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	for _, k := range keys {
-		out = append(out, "--"+k)
-	}
-	for k, vs := range a.vals {
-		for _, v := range vs {
-			out = append(out, "--"+k+"="+v)
-		}
-	}
-	return out
+	commands = append(commands, command{name: name, hidden: true, target: target, prefix: prefix})
 }
 
 func find(name string) *command {
@@ -267,7 +287,7 @@ func Run(prog string, argv []string) int {
 		if len(argv) == 0 {
 			return usage("skill-search <term>...")
 		}
-		return cmdSearch(parse(append(argv, "--legacy"), searchValues...))
+		argv = append([]string{"search", "--legacy"}, argv...)
 	}
 	if len(argv) == 0 {
 		return runTUI("")
@@ -280,9 +300,8 @@ func Run(prog string, argv []string) int {
 		printHelp()
 		return 0
 	}
-	if name == "--version" || name == "version" {
-		outf("%s\n", versionString())
-		return 0
+	if name == "--version" {
+		name = "version"
 	}
 	c := find(name)
 	if c == nil {
@@ -293,10 +312,18 @@ func Run(prog string, argv []string) int {
 		return 2
 	}
 	rest := argv[1:]
-	if len(rest) > 0 && (rest[0] == "-h" || rest[0] == "--help") && !c.hidden {
-		return helpFor(name)
+	if c.target != "" {
+		rest = append(slices.Clone(c.prefix), rest...)
+		c = find(c.target)
 	}
-	return c.run(parse(rest, c.values...))
+	if wantsHelp(rest) {
+		return helpFor(c.name)
+	}
+	a, err := c.parse(rest)
+	if err != nil {
+		return usage(err.Error())
+	}
+	return c.run(a)
 }
 
 func runTUI(dir string) int {
@@ -322,9 +349,12 @@ func orDot(s string) string {
 
 func helpFor(name string) int {
 	c := find(name)
-	if c == nil || c.hidden {
+	if c == nil {
 		errfln("skillman: unknown command %q", name)
 		return 2
+	}
+	if c.target != "" {
+		return helpFor(c.target)
 	}
 	outf("skillman %s %s\n\n%s\n", c.name, c.args, c.help)
 	return 0
@@ -357,7 +387,7 @@ Commands:
 	}
 	outf(`
 Aliases kept from skillcore.py: install, uninstall, packs, expand, validate-packs, update-library,
-rebuild-index, rollback, lib-pin, lib-unpin, new. skill-add and skill-search work as before.
+rebuild-index, rollback, lib-pin, lib-unpin. skill-add and skill-search work as before.
 Details: skillman help <command>
 `)
 }

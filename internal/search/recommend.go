@@ -176,6 +176,8 @@ var stopWords = map[string]bool{
 	"a": true, "an": true, "the": true, "and": true, "or": true, "for": true, "to": true, "of": true,
 	"in": true, "on": true, "at": true, "by": true, "with": true, "from": true, "into": true, "my": true,
 	"our": true, "your": true, "this": true, "that": true, "is": true, "are": true, "be": true, "how": true,
+	"viết": true, "cho": true, "của": true, "trong": true, "để": true, "với": true, "các": true,
+	"và": true, "những": true, "một": true, "tôi": true, "muốn": true, "cần": true,
 	"i": true, "me": true, "we": true, "it": true,
 }
 
@@ -306,6 +308,7 @@ func Rank(catalog *core.RecommendationCatalog, project string, rows []core.Index
 		r.Message = r.Err.Error()
 		return r
 	}
+	rows = r.Rows
 	words := taskWords(task)
 	var ranked []Choice
 	inGroups := map[string]bool{}
@@ -350,7 +353,7 @@ func Rank(catalog *core.RecommendationCatalog, project string, rows []core.Index
 					extras++
 				}
 			}
-			if !s.InLibrary {
+			if !s.InLibrary && s.Source != core.ProjectSource {
 				continue
 			}
 			c := Choice{RecSkill: s, group: i, Evidence: g.Reason, Reason: strings.Join(g.Stacks, ", "), Matched: []string{}}
@@ -415,8 +418,11 @@ func Rank(catalog *core.RecommendationCatalog, project string, rows []core.Index
 			if score == 0 {
 				continue
 			}
-			s := core.RecSkill{Name: row.Name, Description: row.Description, Source: row.Source, InLibrary: true, State: r.States[row.Name]}
+			s := core.RecSkill{Name: row.Name, Description: row.Description, Source: row.Source, InLibrary: row.Source != core.ProjectSource, State: r.States[row.Name]}
 			c := Choice{RecSkill: s, group: -1, offStack: true, Evidence: "library", score: score, Matched: matched, Signals: []string{"task keywords " + strings.Join(matched, ", ")}}
+			if s.Source == core.ProjectSource {
+				c.Evidence = core.ProjectSource
+			}
 			c.applyEvidence(r.Deps, nil, words)
 			if c.affinity < 0 || (otherTech(catalog, row.Stacks, detected) && !namesOtherTech(catalog, row.Stacks, taskStacks, detected) && !namesSkillTech(row.Name, words, detected)) {
 				continue
@@ -479,7 +485,7 @@ func Rank(catalog *core.RecommendationCatalog, project string, rows []core.Index
 			return false
 		}
 		c.RecSkill = resolve(c.RecSkill)
-		if !c.InLibrary {
+		if !c.InLibrary && c.Source != core.ProjectSource {
 			return false
 		}
 		if core.NeedsProjectCopy(c.State) {
