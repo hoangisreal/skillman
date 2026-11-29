@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"net/url"
 	"path/filepath"
-	"strings"
 
 	"github.com/hoangisreal/skillman/internal/core"
 )
@@ -74,25 +73,6 @@ func cmdImport(a *Args) int {
 	var r importReport
 	if len(a.Pos) != 1 {
 		return usage("import <owner/repo or GitHub URL> [--list | --skill name ...] [-C project] [--dry-run] [--json]")
-	}
-	for key := range a.bools {
-		switch key {
-		case "list", "dry-run", "allow-risky", "json":
-		case "C", "skill", "commit":
-			return usage("missing value for " + key)
-		default:
-			return usage("unknown import flag: " + key)
-		}
-	}
-	for key, values := range a.vals {
-		if key != "C" && key != "skill" && key != "commit" {
-			return usage("unexpected import option: " + key)
-		}
-		for _, v := range values {
-			if strings.TrimSpace(v) == "" || strings.HasPrefix(v, "--") {
-				return usage("missing value for " + key)
-			}
-		}
 	}
 	if a.Has("skill") && len(a.List("skill")) == 0 {
 		return usage("--skill requires a name")

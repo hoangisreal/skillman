@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
@@ -157,4 +158,52 @@ func TestSettingsAndExportWorkflow(t *testing.T) {
 		t.Fatal("replacing the export should require confirmation")
 	}
 	d.press("esc")
+}
+
+func TestProjectPreviewAndUpdate(t *testing.T) {
+	p := settingsFixture(t)
+	if _, err := core.NewProjectSkill(p, "only-here", core.SkillOptions{Description: "Read the current project handbook"}); err != nil {
+		t.Fatal(err)
+	}
+	f := filepath.Join(core.Dest(p, "only-here"), "SKILL.md")
+	b, err := os.ReadFile(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(f, append(b, []byte("\nLocal marker\n")...), 0644); err != nil {
+		t.Fatal(err)
+	}
+	d := newDriver(t, p)
+	d.press("4", "enter")
+	if !strings.Contains(d.m.modals[0].(*mdModal).raw, "Local marker") {
+		t.Error("missing project body")
+	}
+	d.press("esc", "D")
+	if strings.Contains(d.screen(), "+++ project/") {
+		t.Error("fabricated project diff")
+	}
+	d.press("esc", "u")
+	if len(d.m.modals) != 0 || core.ProjectStatus(p)[0].State != "ok" {
+		t.Fatal("project-only update did not record the edit")
+	}
+}
+
+func TestPreviewLocaleAndRuneBoundary(t *testing.T) {
+	p := settingsFixture(t)
+	d := newDriver(t, p)
+	preview := &d.m.tabs[0].(*libraryTab).prev
+	d.m.d.st["example"] = core.SkillStatus{State: "ok"}
+	preview.invalidate()
+	for _, l := range []language{english, vietnamese, english} {
+		d.m.lang = l
+		preview.show(d.m, "example", 60)
+		lines := ansi.Strip(strings.Join(preview.v.lines, "\n"))
+		if !strings.Contains(lines, l.format("project: %s", l.text("ok"))) {
+			t.Fatalf("preview in %s: %s", l, lines)
+		}
+	}
+	got := strings.Join(renderMarkdown(english, "abc界", 30, 4), "")
+	if !utf8.ValidString(got) || strings.ContainsRune(got, utf8.RuneError) {
+		t.Error(got)
+	}
 }

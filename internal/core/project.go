@@ -614,6 +614,9 @@ func projectStatus(d string, man *ManifestData) []SkillStatus {
 		dest, src := Dest(d, name), filepath.Join(SKILLS, name)
 		r := SkillStatus{Name: name, Packs: []string{}, Tracked: e != nil, InLibrary: IsFile(filepath.Join(src, "SKILL.md"))}
 		if e != nil {
+			if e.ProjectOnly() {
+				r.Scope = ProjectSource
+			}
 			r.Packs, r.Pinned, r.Manual = append([]string{}, e.Packs...), e.Pinned, e.Manual
 		}
 		if Exists(dest) {
@@ -626,7 +629,7 @@ func projectStatus(d string, man *ManifestData) []SkillStatus {
 			r.State = "missing"
 		case e.ProjectOnly():
 			matches := hash(dest) == e.TreeHash
-			r.Scope, r.MatchesManifest, r.State = "project", &matches, "ok"
+			r.MatchesManifest, r.State = &matches, "ok"
 			if !matches {
 				r.State = "modified"
 			}

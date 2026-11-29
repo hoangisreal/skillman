@@ -741,13 +741,29 @@ func matchesUpdateBase(it UpdateItem) bool {
 	return !pinned && getStr(src, "repo") == it.Repo && getStr(src, "subpath") == it.Subpath && getStr(src, "commit") == it.Commit
 }
 
+// libraryCommit uses a per-command identity for unattended library commits
+// when Git cannot resolve the user's identity (e.g. a fresh installation).
+func libraryCommit(args []string) GitResult {
+	var config []string
+	if Git([]string{"var", "GIT_AUTHOR_IDENT"}, LIB, 30).Code != 0 ||
+		Git([]string{"var", "GIT_COMMITTER_IDENT"}, LIB, 30).Code != 0 {
+		for _, field := range []struct{ key, fallback string }{{"user.name", "skillman"}, {"user.email", "skillman@localhost"}} {
+			if r := Git([]string{"config", "--get", field.key}, LIB, 30); strings.TrimSpace(r.Stdout) == "" {
+				config = append(config, "-c", field.key+"="+field.fallback)
+			}
+		}
+	}
+	config = append(config, "commit")
+	return Git(append(config, args...), LIB, 120)
+}
+
 // Commit only the files written by this operation, keeping other staged edits in the index.
 func commitLibrary(message string, paths []string) error {
 	add := Git(append([]string{"add", "-A", "--"}, paths...), LIB, 120)
 	if add.Code != 0 {
 		return errf("git add failed: %s", tail(add.Stderr, 200))
 	}
-	r := Git(append([]string{"commit", "--only", "-q", "-m", message, "--"}, paths...), LIB, 120)
+	r := libraryCommit(append([]string{"--only", "-q", "-m", message, "--"}, paths...))
 	if r.Code != 0 {
 		detail := r.Stderr
 		if strings.TrimSpace(detail) == "" {
@@ -756,6 +772,25 @@ func commitLibrary(message string, paths []string) error {
 		return errf("git commit failed: %s", tail(detail, 200))
 	}
 	return nil
+}
+
+// InitializeLibraryHistory records the baseline on first initialization.
+func InitializeLibraryHistory() (bool, error) {
+	head := Git([]string{"rev-parse", "--verify", "-q", "HEAD"}, LIB, 30)
+	switch head.Code {
+	case 0:
+		return false, nil
+	case 1: // Unborn branch.
+	default:
+		return false, errf("cannot inspect Git HEAD: %s", strings.TrimSpace(head.Stderr))
+	}
+	if r := Git([]string{"add", "-A"}, LIB, 60); r.Code != 0 {
+		return false, errf("git add failed: %s", strings.TrimSpace(r.Stderr))
+	}
+	if r := libraryCommit([]string{"-q", "-m", "Initialize skill library"}); r.Code != 0 {
+		return false, errf("git commit failed: %s", strings.TrimSpace(r.Stderr))
+	}
+	return true, nil
 }
 
 // ApplyUpdates swaps staged updates into the library (risky ones only with allowRisky) and commits.

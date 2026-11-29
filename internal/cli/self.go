@@ -156,7 +156,11 @@ func selfChecks() []SelfCheck {
 
 	// ── library ──
 	if !core.IsDir(core.SKILLS) {
-		add("error", "library", "skillman init", "library not found at %s", core.LIB)
+		if err := core.MissingDirObstacle(core.SKILLS); err != nil {
+			add("error", "library", "", "cannot access library at %s: %v", core.LIB, err)
+		} else {
+			add("error", "library", "skillman init", "library not found at %s", core.LIB)
+		}
 	} else {
 		add("ok", "library", "", "library at %s (%d skills)", core.LIB, len(core.LibraryNames()))
 		if sl := filepath.Join(core.LIB, "scripts"); core.IsSymlink(sl) && !core.Exists(sl) {
@@ -207,12 +211,35 @@ func selfChecks() []SelfCheck {
 			target, _ := os.Readlink(p)
 			add("error", "agents", "skillman agent-setup", "%s is a broken link to %s", p, target)
 		case !core.Lexists(p):
-			add("info", "agents", "skillman agent-setup", "%s is not set up, so agents outside a project do not know skillman", p)
+			if err := core.MissingDirObstacle(root); err != nil {
+				add("warn", "agents", "", "cannot set up %s: %v", p, err)
+			} else {
+				add("info", "agents", "skillman agent-setup", "%s is not set up, so agents outside a project do not know skillman", p)
+			}
+		case runtime.GOOS == "windows" && !core.IsSymlink(p):
+			out = append(out, agentCopyCheck(p))
 		default:
 			add("ok", "agents", "", "%s", p)
 		}
 	}
 	return out
+}
+
+func agentCopyCheck(path string) SelfCheck {
+	c := SelfCheck{Check: "agents", Level: "warn"}
+	src := filepath.Join(core.SKILLS, core.SelfSkill)
+	shipped, _ := skillman.Assets.ReadFile("skills/skillman/SKILL.md")
+	switch {
+	case core.SetupSkillCopy(src, path, false, true) != nil:
+		c.Message = path + " is a modified or unmanaged copy"
+	case core.TreeHash(path) != core.TreeHash(src):
+		c.Message, c.Fix = path+" is an outdated copy of the library skill", "skillman agent-setup"
+	case readOr(filepath.Join(path, "SKILL.md")) != string(shipped) && strings.Contains(readOr(filepath.Join(src, "SOURCE.json")), `"shipped_with": "skillman"`):
+		c.Message, c.Fix = path+" differs from the skill shipped with this binary", "skillman init, then skillman agent-setup"
+	default:
+		c.Level, c.Message = "ok", path
+	}
+	return c
 }
 
 func orUnknown(s string) string {

@@ -66,7 +66,7 @@ func newBrowseTab(m *Model) *browseTab {
 		return star + strings.Repeat("  ", n.depth) + "  " + n.title
 	}
 	t.lt = newTable(column{title: " ", width: 1}, column{title: "skill", flex: 4}, column{title: "", width: 1},
-		column{title: "project", width: 9}, column{title: "description", flex: 6})
+		column{title: "project", width: 12}, column{title: "description", flex: 6})
 	t.lt.empty = "no skills here"
 	t.lt.keyOf = func(i int) string { return m.d.ix.Docs[t.items[i]].Row.Name }
 	t.lt.cell = func(i, c int) string {

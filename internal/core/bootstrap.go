@@ -75,6 +75,7 @@ func bootstrapSkills(names []string, sources map[string]StarterSource, dry, allo
 		}
 		defer unlock()
 	}
+	var paths []string
 	items := make([]BootstrapItem, 0, len(names))
 	for _, name := range names {
 		item := BootstrapItem{Name: name}
@@ -103,13 +104,21 @@ func bootstrapSkills(names []string, sources map[string]StarterSource, dry, allo
 				item.Detail = err.Error()
 			} else {
 				item.Detail = note
+				paths = append(paths, "skills/"+name)
 			}
 		}
 		items = append(items, item)
 	}
-	if !dry {
-		_, _, _, err := RebuildIndex(true)
-		return items, err
+	if len(paths) > 0 {
+		if _, _, _, err := RebuildIndex(true); err != nil {
+			return items, err
+		}
+		if IsDir(filepath.Join(LIB, ".git")) {
+			paths = append(paths, "INDEX.json", "INDEX.md", "VALIDATION.md")
+			if err := commitLibrary("Bootstrap starter skills", paths); err != nil {
+				return items, errf("starter skills imported but uncommitted: %v", err)
+			}
+		}
 	}
 	return items, nil
 }

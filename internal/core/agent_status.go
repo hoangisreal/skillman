@@ -108,7 +108,7 @@ func InspectAgents(project string, includeGlobal bool) (AgentStatusReport, error
 			}
 		}
 	}
-	scans := map[string]scannedSkillRoot{}
+	scans := map[root]scannedSkillRoot{}
 	copies, hash := man.copyMode(), inspectionHashes()
 	trackedNames := man.SkillNames()
 	canonicalRoot := pathKey(Dest(project, ""))
@@ -120,10 +120,11 @@ func InspectAgents(project string, includeGlobal bool) (AgentStatusReport, error
 		locations := map[[2]string]int{}
 		for _, r := range rootsByAgent[agent.id] {
 			rootPath := pathKey(r.path)
-			scan, ok := scans[rootPath]
+			scan, ok := scans[r]
 			if !ok {
-				scan = scanSkillRoot(r.path, pathRoots)
-				scans[rootPath] = scan
+				setupRoot := r.scope == "global" && (rootPath == pathKey(filepath.Join(home, ".claude", "skills")) || rootPath == pathKey(filepath.Join(home, ".agents", "skills")))
+				scan = scanSkillRoot(r.path, pathRoots, setupRoot)
+				scans[r] = scan
 			}
 			view.Roots = append(view.Roots, AgentSkillRoot{agentReportPath(project, r.path, r.scope), r.scope, scan.state, scan.reason})
 			canonical := r.scope == "project" && rootPath == canonicalRoot
@@ -207,7 +208,7 @@ func agentReportPath(project, path, scope string) string {
 	return filepath.ToSlash(path)
 }
 
-func scanSkillRoot(path string, roots map[string]bool) scannedSkillRoot {
+func scanSkillRoot(path string, roots map[string]bool, setupRoot bool) scannedSkillRoot {
 	resolved, err := filepath.EvalSymlinks(path)
 	switch {
 	case os.IsNotExist(err):
@@ -230,19 +231,20 @@ func scanSkillRoot(path string, roots map[string]bool) scannedSkillRoot {
 		if strings.HasPrefix(child.Name(), ".") || !(child.IsDir() || child.Type()&os.ModeSymlink != 0) {
 			continue
 		}
-		entry := scanAgentSkill(filepath.Join(path, child.Name()), child.Name(), roots)
+		entry := scanAgentSkill(filepath.Join(path, child.Name()), child.Name(), roots, setupRoot && child.Name() == SelfSkill)
 		scan.skills[child.Name()] = entry
 	}
 	return scan
 }
 
-func scanAgentSkill(path, name string, roots map[string]bool) scannedSkill {
+func scanAgentSkill(path, name string, roots map[string]bool, setupSkill bool) scannedSkill {
 	entry := scannedSkill{path: path, resolved: path, state: "invalid"}
 	if target, err := os.Readlink(path); err == nil {
 		if !filepath.IsAbs(target) {
 			target = filepath.Join(filepath.Dir(path), target)
 		}
-		if !roots[pathKey(filepath.Dir(target))] {
+		managed := setupSkill && pathKey(target) == pathKey(filepath.Join(SKILLS, SelfSkill))
+		if !managed && !roots[pathKey(filepath.Dir(target))] {
 			entry.state, entry.reason = "external_link", "links outside the skill folders to "+target
 			return entry
 		}
@@ -251,7 +253,11 @@ func scanAgentSkill(path, name string, roots map[string]bool) scannedSkill {
 			entry.reason = "broken link to " + target
 			return entry
 		}
-		if !roots[pathKey(filepath.Dir(real))] {
+		if managed {
+			library, err := filepath.EvalSymlinks(SKILLS)
+			managed = err == nil && pathKey(real) == pathKey(filepath.Join(library, SelfSkill))
+		}
+		if !managed && !roots[pathKey(filepath.Dir(real))] {
 			entry.state, entry.reason = "external_link", "links outside the skill folders to "+real
 			return entry
 		}

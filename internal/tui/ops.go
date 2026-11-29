@@ -228,11 +228,15 @@ func (m *Model) openSkill(name string) tea.Cmd {
 	if name == "" {
 		return nil
 	}
-	t, err := core.ReadText(filepath.Join(core.SKILLS, name, "SKILL.md"))
+	return m.openSkillFile(name, m.d.sourceLine(name), filepath.Join(core.SKILLS, name))
+}
+
+func (m *Model) openSkillFile(name, source, dir string) tea.Cmd {
+	t, err := core.ReadText(filepath.Join(dir, "SKILL.md"))
 	if err != nil {
 		t = m.lang.text("(missing SKILL.md)")
 	}
-	m.push(newMDModal(name+" · "+m.d.sourceLine(name), t))
+	m.push(newMDModal(name+" · "+source, t))
 	return nil
 }
 

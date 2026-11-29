@@ -58,7 +58,7 @@ type packsTab struct {
 
 func newPacksTab(m *Model) *packsTab {
 	t := &packsTab{}
-	t.tbl = newTable(column{title: "pack", flex: 3}, column{title: "skills", width: 6}, column{title: "project", width: 9},
+	t.tbl = newTable(column{title: "pack", flex: 3}, column{title: "skills", width: 6}, column{title: "project", width: 12},
 		column{title: "description", flex: 6})
 	t.tbl.focused = true
 	t.tbl.keyOf = func(i int) string { return t.sums[i].Name }
@@ -85,7 +85,7 @@ func newPacksTab(m *Model) *packsTab {
 		}
 		return ""
 	}
-	t.mem = newTable(column{title: "skill", flex: 3}, column{title: "project", width: 9}, column{title: "description", flex: 5})
+	t.mem = newTable(column{title: "skill", flex: 3}, column{title: "project", width: 12}, column{title: "description", flex: 5})
 	t.mem.keyOf = func(i int) string { return t.members[i] }
 	t.mem.cell = func(i, c int) string {
 		n := t.members[i]
