@@ -194,7 +194,8 @@ func TestAuditReviewFindings(t *testing.T) {
 			t.Errorf("%s: level %q, findings %+v", n, by[n].Level, by[n].Findings)
 		}
 	}
-	if f := by["foo"]; f.Level == "error" || f.Path != filepath.Join(proj, "tools", "foo-src") {
+	// Compare files, not strings: temp paths differ by aliases (/private/var, RUNNER~1).
+	if f := by["foo"]; f.Level == "error" || !sameFile(f.Path, filepath.Join(proj, "tools", "foo-src")) {
 		t.Errorf("linked skill: %+v", f)
 	}
 	if _, ok := by["leak"]; ok {
@@ -216,4 +217,10 @@ func TestAuditReviewFindings(t *testing.T) {
 	if _, _, errOut := run(t, "audit", t.TempDir(), "--json"); !strings.Contains(errOut, "no agent skills") {
 		t.Errorf("no warning for an empty folder: %q", errOut)
 	}
+}
+
+func sameFile(a, b string) bool {
+	sa, err1 := os.Stat(a)
+	sb, err2 := os.Stat(b)
+	return err1 == nil && err2 == nil && os.SameFile(sa, sb)
 }
