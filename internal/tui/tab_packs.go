@@ -365,15 +365,28 @@ func (t *packsTab) mouse(m *Model, msg tea.MouseMsg) tea.Cmd {
 func (t *packsTab) view(m *Model, r rect) []string {
 	lw := r.w / 2
 	title := m.lang.text("Packs") + " · " + m.lang.text("vendor packs") + " " + filterState(m.lang, t.showVendor)
+	// Narrow terminal: one pane at full width; tab switches between packs and members.
+	narrow := r.w < 100
+	if narrow && t.focus == 1 {
+		t.tbl.area = rect{}
+		return t.membersPane(m, rect{r.x, r.y, r.w, r.h})
+	}
+	if narrow {
+		t.mem.area = rect{}
+		return box(title, t.tbl.render(m.lang, rect{r.x + 1, r.y + 1, r.w - 2, r.h - 2}), r.w, r.h, true)
+	}
 	left := box(title, t.tbl.render(m.lang, rect{r.x + 1, r.y + 1, lw - 2, r.h - 2}), lw, r.h, t.focus == 0)
-	info := wrapPlain(t.info, r.w-lw-2)
+	return hjoin(left, t.membersPane(m, rect{r.x + lw, r.y, r.w - lw, r.h}))
+}
+
+func (t *packsTab) membersPane(m *Model, r rect) []string {
+	info := wrapPlain(t.info, r.w-2)
 	if len(info) > 4 {
 		info = info[:4]
 	}
 	for i := range info {
 		info[i] = stDim.Render(info[i])
 	}
-	inner := append(info, t.mem.render(m.lang, rect{r.x + lw + 1, r.y + 1 + len(info), r.w - lw - 2, r.h - 2 - len(info)})...)
-	right := box(m.lang.text("Members"), inner, r.w-lw, r.h, t.focus == 1)
-	return hjoin(left, right)
+	inner := append(info, t.mem.render(m.lang, rect{r.x + 1, r.y + 1 + len(info), r.w - 2, r.h - 2 - len(info)})...)
+	return box(m.lang.text("Members"), inner, r.w, r.h, t.focus == 1)
 }

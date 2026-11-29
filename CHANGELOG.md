@@ -3,6 +3,25 @@
 ## Unreleased
 
 ### Added
+- `skillman setup [dir]`: one step from a new project to installed skills. It plans the detected packs (or
+  `--pack`), imports the skills the library lacks from the upstream repo and commit the catalog pins (license and
+  audit gates apply), and installs them, with the description tokens each one adds. It shows the plan and changes
+  nothing unless confirmed on a terminal or given `--yes`. In the TUI, `S` in the Project tab does the same.
+- An upstream catalog ships in the binary (`staging/catalog.json`: 104 curated repos, 3594 skills, pinned commits,
+  which skills carry a license). A new library can recommend and import upstream skills without cloning every
+  repository first; `upstream verify` still refreshes the library's own list, which wins. `upstream verify
+  --catalog FILE` regenerates the catalog.
+- `skillman add <owner/repo>[@ref] --skill NAME` imports from GitHub and installs into the project in one step,
+  with the token cost in the preview. `import` accepts `owner/repo@branch`, `@tag` and abbreviated commits, and
+  `--commit` takes an abbreviated SHA.
+- `recommend` without a task lists the detected packs' skills that the library lacks, with commit-pinned
+  `preview_args`, instead of an empty result on a new library. Task hints use the shipped catalog too.
+- `import --dry-run -C <project> --json` reports `added_tokens`, `budget_after` and `budget`, and each library
+  item its `tokens`.
+- TUI: `ctrl+g` imports skills from a GitHub repository and then previews installing them. The suggest modal shows
+  up to five choices with their reasons, a preview of all of them, upstream candidates and project setup.
+- `upstream verify` records whether each skill folder ships its own license, so setup can tell before fetching
+  which skills the import gate would refuse.
 - `@dotnet` stack pack (`dotnet-webapi`, `optimizing-ef-core-queries`, `dotnet-breaking-changes` from
   `dotnet/skills`; its `run-tests` is left out because a Gradle skill in the curated list has the same name). Stack detection and the taxonomy already pointed at it, so a project with only `*.csproj`,
   `*.sln`, `*.fsproj` or `global.json` showed no stack. A test checks that every pack they name ships.
@@ -19,6 +38,19 @@
   it moves back to the list when the terminal shrinks.
 - TUI: the Project tab's suggest prompt no longer shows a Vue example in every project.
 - The bundled `skillman` skill tells agents to make project-only skills with `skillman new <name> --project`.
+- Commands that need the library (`add`, `import`, `setup`, `recommend`, `search`, …, and the TUI) create it on
+  first use. Before, `import` ahead of `init` left a library without packs, `repos.txt` or Git history.
+- TUI: at 80 columns the footer keeps `?` and `ctrl+p` (with `…` for keys that did not fit), and the Packs tab
+  shows one pane at full width; `tab` switches between packs and members.
+- TUI: the empty-library notice points at project setup (`S`) and GitHub import (`ctrl+g`).
+
+### Changed
+- `skillman --help` groups commands by task (Getting started, Project, CI and security, Library and upstream).
+- Packs now list only skills that a licensed upstream source supplies: `@web-quality` takes `accessibility`
+  instead of `web-design-guidelines`, `@web-react` drops `react-best-practices`, `@ml-serve` takes `hf-mem`
+  instead of the removed `huggingface-local-models`, and `@ml-train` drops the removed `huggingface-llm-trainer`
+  (`trl-training` covers it). A library that already has those skills keeps them. A test checks every pack
+  against the shipped catalog.
 
 ## 0.3.0 — 2026-11-29
 

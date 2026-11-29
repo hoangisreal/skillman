@@ -1,10 +1,15 @@
 package tui
 
 import (
+	"path/filepath"
+	"strings"
 	"testing"
+
+	"github.com/charmbracelet/x/ansi"
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/hoangisreal/skillman/internal/core"
 	"github.com/hoangisreal/skillman/internal/search"
 )
 
@@ -90,4 +95,122 @@ func TestTabSkipsHiddenPreview(t *testing.T) {
 	d.send(tea.WindowSizeMsg{Width: 80, Height: 24})
 	m.render()
 	check(t, lib.focus == 1 && lib.tbl.focused, "library: focus stayed on the hidden preview after a resize: %d", lib.focus)
+}
+
+// At 80 columns every tab's footer still offers ? and ctrl+p, which reach the keys that did not fit.
+func TestNarrowFooterKeepsHelpAndPalette(t *testing.T) {
+	e := setup(t)
+	d := newDriver(t, e.proj)
+	m := d.m
+	d.send(tea.WindowSizeMsg{Width: 80, Height: 24})
+	for _, l := range []language{english, vietnamese} {
+		m.lang = l
+		for i := range m.tabs {
+			m.setTab(i)
+			m.render()
+			f := ansi.Strip(m.footer(80))
+			if !strings.Contains(f, "ctrl+p") || !strings.Contains(f, "? ") {
+				t.Errorf("%s tab %d footer lacks ? or ctrl+p: %q", l, i+1, f)
+			}
+		}
+	}
+}
+
+// Below 100 columns the Packs tab shows one pane at full width, so pack names fit.
+func TestNarrowPacksTabShowsOnePane(t *testing.T) {
+	e := setup(t)
+	d := newDriver(t, e.proj)
+	m := d.m
+	d.send(tea.WindowSizeMsg{Width: 80, Height: 24})
+	m.setTab(2)
+	packs := m.tabs[2].(*packsTab)
+	packs.setFocus(0)
+	screen := ansi.Strip(m.render())
+	if len(packs.sums) == 0 || !strings.Contains(screen, "@"+packs.sums[0].Name) {
+		t.Fatalf("pack names cut on a narrow terminal:\n%s", screen)
+	}
+	if strings.Contains(screen, "Members") {
+		t.Errorf("both panes drawn at 80 columns:\n%s", screen)
+	}
+	d.press("tab")
+	if screen = ansi.Strip(m.render()); !strings.Contains(screen, "Members") || packs.tbl.area.w != 0 {
+		t.Errorf("tab did not switch to the members pane:\n%s", screen)
+	}
+}
+
+// ctrl+g imports a repository's skill into the library, then previews installing it.
+func TestImportFromGitHubInTUI(t *testing.T) {
+	e := setup(t)
+	mkskill(t, filepath.Join(e.up, "skills"), "delta", "delta skill for testing", "body\n")
+	sh(t, e.up, "git", "add", "-A")
+	sh(t, e.up, "git", "commit", "-qm", "v2")
+	sh(t, e.up, "git", "push", "-q", e.bare, "main")
+	d := newDriver(t, e.proj)
+	m := d.m
+	d.press("ctrl+g")
+	d.typeText("acme/skills")
+	d.press("enter")
+	if len(m.modals) != 1 {
+		t.Fatalf("no skill picker after listing: %d modals", len(m.modals))
+	}
+	d.typeText("delta")
+	d.press("enter") // import the current skill
+	d.press("y")     // confirm the import
+	if !core.Exists(filepath.Join(core.SKILLS, "delta", "SOURCE.json")) {
+		t.Fatalf("delta not imported; modals=%d", len(m.modals))
+	}
+	d.press("y") // confirm the install preview
+	if !installed(e.proj)["delta"] {
+		t.Errorf("delta not installed into the project")
+	}
+}
+
+// S plans the detected packs and installs them on confirmation.
+func TestSetupProjectInTUI(t *testing.T) {
+	e := setup(t)
+	d := newDriver(t, e.proj)
+	m := d.m
+	m.setTab(3)
+	d.press("S")
+	if len(m.modals) != 1 {
+		t.Fatalf("no setup confirmation: %d modals", len(m.modals))
+	}
+	d.press("y")
+	got := installed(e.proj)
+	for _, n := range []string{"tdd", "review-pr", "vue", "vitest"} {
+		if !got[n] {
+			t.Errorf("%s not installed by setup: %v", n, got)
+		}
+	}
+}
+
+// The suggest modal lists up to five choices with their reasons, a preview of all
+// of them, upstream candidates and, without a task, project setup.
+func TestSuggestModalShowsTopChoicesAndUpstream(t *testing.T) {
+	e := setup(t)
+	d := newDriver(t, e.proj)
+	m := d.m
+	m.setTab(3)
+	var rec search.Recommendation
+	for _, n := range []string{"alpha", "beta", "gamma", "vue", "vitest", "tdd"} {
+		var c search.Choice
+		c.Name, c.State, c.Reason, c.Evidence, c.AddedTokens = n, "", "vue", "package.json", 10
+		rec.Shortlist = append(rec.Shortlist, c)
+	}
+	rec.Upstream = []search.UpstreamHint{{Name: "newone", Repo: "acme/skills", PreviewArgs: []string{"add", "acme/skills@abc", "--skill", "newone", "--dry-run"}}}
+	m.tabs[3].(*projectTab).showSuggestions(m, rec, "")
+	picker := m.modals[0].(*pickModal)
+	var values []string
+	for _, o := range picker.opts {
+		values = append(values, o.value)
+	}
+	got := strings.Join(values, "|")
+	for _, want := range []string{"alpha|beta|gamma|vue|vitest|", "Preview all suggested", "↓ newone", "Set up project", "Choose other skills"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("suggest options lack %q: %s", want, got)
+		}
+	}
+	if strings.Contains(got, "tdd") {
+		t.Errorf("more than five suggestions: %s", got)
+	}
 }

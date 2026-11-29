@@ -136,6 +136,7 @@ type CandSkill struct {
 	Collides    bool   `json:"collides"`
 	YAMLError   bool   `json:"yaml_error"`
 	HasHooks    bool   `json:"has_hooks"`
+	License     bool   `json:"license,omitempty"` // a license file in the skill folder
 }
 
 type RepoResult struct {
@@ -176,12 +177,16 @@ func verifyRepo(e RepoEntry, existing map[string]bool) RepoResult {
 	}
 	tree := strings.Split(Git([]string{"ls-tree", "-r", "--name-only", "HEAD"}, dest, 180).Stdout, "\n")
 	var paths, lic []string
+	localLic := map[string]bool{} // folders that ship their own license file
 	for _, p := range tree {
 		if p == "" {
 			continue
 		}
 		if !strings.Contains(p, "/") && licenseRx.MatchString(p) {
 			lic = append(lic, p)
+		}
+		if strings.Contains(p, "/") && licenseLocalRx.MatchString(path.Base(p)) {
+			localLic[path.Dir(p)] = true
 		}
 		if !(strings.HasSuffix(p, "/SKILL.md") || p == "SKILL.md") {
 			continue
@@ -255,7 +260,7 @@ func verifyRepo(e RepoEntry, existing map[string]bool) RepoResult {
 		}
 		_, hooks := fm["hooks"]
 		r.Skills = append(r.Skills, CandSkill{Name: name, Path: dir, Lines: lines, Description: runeCut(desc, 220),
-			Collides: existing[name], YAMLError: yerr, HasHooks: hooks})
+			Collides: existing[name], YAMLError: yerr, HasHooks: hooks, License: localLic[dir]})
 	}
 	r.Seconds = float64(time.Since(t0).Milliseconds()/100) / 10
 	return r

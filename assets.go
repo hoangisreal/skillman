@@ -4,5 +4,5 @@ package skillman
 
 import "embed"
 
-//go:embed packs/*.yaml staging/repos.txt skills/skillman/SKILL.md
+//go:embed packs/*.yaml staging/repos.txt staging/catalog.json skills/skillman/SKILL.md
 var Assets embed.FS

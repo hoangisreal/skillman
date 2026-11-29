@@ -16,7 +16,7 @@ Exit codes: `0` success, `1` a check failed or an item could not be processed, `
 
 | Command | Description |
 |---|---|
-| `recommend [dir] [--stack ID]… [--task words] [--limit N] [--extra N] [--brief] [--json]` | Up to N local choices (default 5) with evidence, matching keywords, state and estimated added tokens. Repeated or comma-separated stack IDs select the recommendation scope and work in an empty project. Without stack evidence or a declaration, recommendations use the local `@core` pack. With `--task`, skills outside the detected stacks (or outside `@core` when none is detected) are ranked too, with evidence `library` or `project`. Skills tracked with `--project` use their local description and add zero install tokens. A stack match wins over an equally good match elsewhere, `install_args` leaves off-stack choices out when a stack match is shortlisted, and declared stacks keep the scope closed. `--extra` controls the additional skills per detailed group. |
+| `recommend [dir] [--stack ID]… [--task words] [--limit N] [--extra N] [--brief] [--json]` | Up to N local choices (default 5) with evidence, matching keywords, state and estimated added tokens. Repeated or comma-separated stack IDs select the recommendation scope and work in an empty project. Without stack evidence or a declaration, recommendations use the local `@core` pack. With `--task`, skills outside the detected stacks (or outside `@core` when none is detected) are ranked too, with evidence `library` or `project`. Skills tracked with `--project` use their local description and add zero install tokens. A stack match wins over an equally good match elsewhere, `install_args` leaves off-stack choices out when a stack match is shortlisted, and declared stacks keep the scope closed. `--extra` controls the additional skills per detailed group. When nothing local fits, `upstream` lists import candidates: for a task, catalog skills whose name carries a task word; without a task, the detected packs' missing skills, each with commit-pinned `preview_args` (`add <repo>@<commit> --skill …`). |
 | `suggest [dir] [--json]` | Packs for the project's stack and the file that triggered each |
 | `search <words…> [--domain D] [--stack S] [--limit N] [-C dir] [--json]` | Ranked search (exact name, name prefix, name, description, source) |
 | `info <skill> [--body] [-C dir] [--json]` | Description, source and commit, domain/stacks, packs, tokens, validation findings, state in the project. For a project-only skill, `--body` reads the project copy |
@@ -32,7 +32,9 @@ Search syntax (TUI and CLI): plain words must all match · `-word` excludes · `
 
 | Command | Description |
 |---|---|
+| `setup [dir] [--pack P]… [--dry-run] [--yes] [--allow-risky] [--json]` | Set up a project in one step. Plans the detected packs (or `--pack`): each skill is `present`, `install` (from the library), `import` (from the upstream repo and commit the catalog pins) or `unavailable`, with the description tokens it adds. Shows the plan and changes nothing; on a terminal it asks, and `--yes` applies it. Imports pass the same license and audit gates as `import`; `--allow-risky` takes skills with audit findings |
 | `add <name\|@pack>… [dir] [--force] [--dry-run] [--json]` | Copy skills and whole packs into a project, link them, record them in the manifest. A pack member that is not in the library yet is reported as skipped; an explicitly named one fails |
+| `add <owner/repo>[@ref] [dir] --skill NAME… [--dry-run] [--allow-risky] [--json]` | Import from GitHub into the library and install into the project in one step. The preview reports `added_tokens` and `budget_after`. Without `--skill`, a multi-skill source lists its skills and exits 2 |
 | `remove <name\|@pack>…` | Remove skills or a pack to trash. Project manifest ownership determines which shared or manually added copies stay. For older manifests missing an association, re-add the pack you want to keep before removing the other one. |
 | `status [dir] [--agents [--include-global]] [--json]` | State of every project skill. A note marks copies that match the committed manifest while this machine's library differs, and copies that match the library but not the manifest. `--agents` lists on-disk locations for Claude Code, Codex, Cursor, GitHub Copilot CLI and OpenCode. Add `--include-global` to compare with their standard personal skill directories. |
 | `doctor [dir] [--json]` | Links, drift, shadowing by global skills, description token budget, packs with missing skills |
@@ -96,7 +98,7 @@ Pack files are written exactly as before (PyYAML style), so editing them causes 
 | `library build-packs` | Regenerate `packs/vendor/*` (one pack per upstream owner with ≥ 3 skills) |
 | `trash list \| restore <id> \| empty --yes [ids] [-C dir]` | Removed project copies and deleted packs. Use `-C dir` to include entries saved in that project's fallback trash. |
 | `init` | Create or refresh the library: starter packs, `repos.txt`, the `skillman` skill, `.gitignore`, and Git history. When Git lacks an identity, automated commits use `skillman <skillman@localhost>` for missing identity fields |
-| `import <source> [--list] [--skill name] [-C dir] [--dry-run] [--commit SHA] [--allow-risky] [--json]` | Accepts a GitHub slug, repository URL or skill directory URL. Lists choices for multi-skill sources. Repeat `--skill` to select several. The default destination is the library. Add `-C` to install into a project. Dry-run fetches into the cache and returns commit-pinned `apply_args`. |
+| `import <source> [--list] [--skill name] [-C dir] [--dry-run] [--commit SHA] [--allow-risky] [--json]` | Accepts a GitHub slug (`owner/repo`, `owner/repo@branch`, `@tag` or `@<7+ hex commit>`), repository URL or skill directory URL. `--commit` also takes an abbreviated SHA. Lists choices for multi-skill sources. Repeat `--skill` to select several. The default destination is the library. Add `-C` to install into a project. Dry-run fetches into the cache and returns commit-pinned `apply_args`. |
 | `bootstrap --pack core\|web-vue\|postgres [--dry-run] [--allow-risky] [--json]` | Preview pinned sources offline or import missing starter members into the library and commit them with the rebuilt index. Existing skills and upstream candidate selections are preserved. After inspecting audit findings, `--allow-risky` accepts review-level findings. Validation errors and missing licenses still block import. |
 | `agent-setup [--dry-run] [--remove] [--no-claude] [--no-codex]` | Install the bundled `skillman` skill in `~/.claude/skills` and `~/.agents/skills` using links on Linux/macOS and managed copies by default on Windows |
 
@@ -104,7 +106,7 @@ Pack files are written exactly as before (PyYAML style), so editing them causes 
 
 | Command | Description |
 |---|---|
-| `upstream verify [repos.txt] [-j 8]` | Sparse, blob-less clone of each repo in `staging/repos.txt`. Refreshes `staging/CANDIDATES.md` and keeps selections at the same commit and folder. |
+| `upstream verify [repos.txt] [-j 8] [--catalog FILE]` | Sparse, blob-less clone of each repo in `staging/repos.txt`. Refreshes `staging/CANDIDATES.md` and keeps selections at the same commit and folder. `--catalog` also writes the results in the catalog format that ships in the binary (`staging/catalog.json`). |
 | `upstream candidates [words] [--ticked] [--new] [--json]` | List candidates with their line numbers |
 | `upstream tick --pack core web-vue` | Tick the candidates a pack needs (one per name, licensed repos first) |
 | `upstream tick --tier official --max-per-repo 40` · `--repo owner/name` · `--reset` | Tick in bulk |
@@ -121,7 +123,7 @@ Pack files are written exactly as before (PyYAML style), so editing them causes 
 
 Global: `1`–`9` or `[` `]` switch tabs · `tab`/`shift+tab` move between panes · `/` search or filter ·
 `↑↓ j k PgUp PgDn g G` move · `space` select · `ctrl+a` select all shown · `esc` clear · `enter` open ·
-`ctrl+p` command palette · `?` help · `ctrl+r` reload · `q` quit.
+`ctrl+p` command palette · `ctrl+g` import from GitHub · `?` help · `ctrl+r` reload · `q` quit.
 
 Mouse: click a tab, a row, the ● column (select) or a footer key; double-click a row to open it; the wheel scrolls
 the pane under the pointer; drag the `│` divider in Library to resize the preview; click outside a dialog to close it.
@@ -131,7 +133,7 @@ the pane under the pointer; drag the `│` divider in Library to resize the prev
 | 1 Library | `i` install selection · `x` remove from project · `p` add to pack (or a new pack) · `enter` full SKILL.md · `w` warnings |
 | 2 Browse | `enter`/`→` expand · `←` collapse · `i` install selection · `I` install the stack's pack · `n` new pack from selection (or everything shown) · `p` add to pack · `u` only not installed · `/` filter the group |
 | 3 Packs | `i` install · `u` remove from project · `n` new · `a`/`x` add/remove skill · `e` description · `E` extends · `r` rename · `d` delete · `v` vendor packs |
-| 4 Project | `u`/`U` update one/all · `D` diff · `x` remove · `P` remove pack · `a` adopt · `t` pin · `s` suggest · `o` doctor · `v` verify · `A` audit · `l` fix links · `c` change project |
+| 4 Project | `S` set up project · `u`/`U` update one/all · `D` diff · `x` remove · `P` remove pack · `a` adopt · `t` pin · `s` suggest · `o` doctor · `v` verify · `A` audit · `l` fix links · `c` change project |
 | 5 Updates | `c` check all · `K` check a pack · `L` check the Library selection · `enter` changelog + diff · `a` apply selected · `A` apply all safe · `r` rollback · `f` only changes · `p` update projects |
 | 6 Upstream | `space` tick · `I` preview import (Enter to continue to confirmation) · `t` only ticked · `V` verify repos · `/` filter |
 | 7 Validation | `/` filter · `enter` open in Library · `v` re-validate |

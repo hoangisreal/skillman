@@ -7,5 +7,5 @@ skills:
 - vllm-bench-serve
 - bentoml-create-bento
 - bentoml-containerize
-- huggingface-local-models
+- hf-mem
 - hf-cloud-serving-image-selection

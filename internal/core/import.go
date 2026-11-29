@@ -15,6 +15,7 @@ import (
 
 var repoSlug = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9_.-]+$`)
 var fullSHA = regexp.MustCompile(`^[0-9a-fA-F]{40}$`)
+var abbrevSHA = regexp.MustCompile(`^[0-9a-fA-F]{7,39}$`)
 
 type ImportSkill struct {
 	Name        string `json:"name"`
@@ -35,9 +36,18 @@ func ImportRepo(source string) (string, bool) {
 	return repo, err == nil
 }
 
-// sourceParts accepts a GitHub slug or HTTPS repository/tree URL.
+// sourceParts accepts a GitHub slug (owner/repo, owner/repo@ref) or HTTPS repository/tree URL.
 func sourceParts(source string) (repo, tree string, err error) {
 	raw := source
+	if !strings.Contains(source, "://") {
+		if slug, ref, ok := strings.Cut(source, "@"); ok {
+			if ref == "" || strings.Count(slug, "/") != 1 {
+				return "", "", errf("expected owner/repo@ref")
+			}
+			repo, _, err = sourceParts(slug)
+			return repo, ref, err
+		}
+	}
 	if strings.Contains(source, "://") {
 		u, e := url.Parse(source)
 		if e != nil || u.Scheme != "https" || !strings.EqualFold(u.Host, "github.com") || u.User != nil {
@@ -101,13 +111,17 @@ func DiscoverImport(source, pin string) (ImportSource, error) {
 		return r, err
 	}
 	r.Repo = repo
-	if pin != "" && !fullSHA.MatchString(pin) {
-		return r, errf("--commit requires a full commit SHA")
+	if pin != "" && !fullSHA.MatchString(pin) && !abbrevSHA.MatchString(pin) {
+		return r, errf("--commit takes a commit SHA (at least 7 hex digits)")
 	}
-	dir := ""
+	dir, abbrev := "", ""
 	switch {
 	case tree != "":
 		r.Commit, dir, err = treeRevision(repo, tree)
+		// A ref that is no branch or tag may be an abbreviated commit, as in owner/repo@1a2b3c4.
+		if first, rest, _ := strings.Cut(tree, "/"); err != nil && abbrevSHA.MatchString(first) {
+			abbrev, dir, err = first, rest, nil
+		}
 	case pin == "":
 		r.Commit, err = RemoteHead(repo)
 	}
@@ -116,6 +130,9 @@ func DiscoverImport(source, pin string) (ImportSource, error) {
 	}
 	if pin != "" {
 		r.Commit = strings.ToLower(pin)
+		if !fullSHA.MatchString(pin) {
+			abbrev = pin
+		}
 	}
 	r.Subpath = dir
 	if r.Subpath == "" {
@@ -127,6 +144,9 @@ func DiscoverImport(source, pin string) (ImportSource, error) {
 		return r, err
 	}
 	clone, err := EnsureClone(repo)
+	if err == nil && abbrev != "" {
+		r.Commit, err = resolveAbbrev(clone, abbrev)
+	}
 	unlock()
 	if err != nil {
 		return r, err
@@ -172,6 +192,29 @@ func DiscoverImport(source, pin string) (ImportSource, error) {
 		return r, errf("no skills found at %s:%s", repo, r.Subpath)
 	}
 	return r, nil
+}
+
+// resolveAbbrev expands an abbreviated commit. Servers fetch only full SHAs, so
+// the clone first gets the history's commit objects (no trees or files).
+func resolveAbbrev(clone, abbrev string) (string, error) {
+	find := func() string {
+		r := Git([]string{"rev-parse", "--verify", "--quiet", strings.ToLower(abbrev) + "^{commit}"}, clone, 30)
+		return strings.TrimSpace(r.Stdout)
+	}
+	if sha := find(); fullSHA.MatchString(sha) {
+		return sha, nil
+	}
+	args := []string{"fetch", "-q", "--filter=tree:0", "--tags", "origin"}
+	if Exists(filepath.Join(clone, ".git", "shallow")) || Exists(filepath.Join(clone, "shallow")) {
+		args = append(args, "--unshallow")
+	}
+	if f := Git(args, clone, 600); f.Code != 0 {
+		return "", errf("cannot fetch history to resolve %s: %s", abbrev, tail(f.Stderr, 200))
+	}
+	if sha := find(); fullSHA.MatchString(sha) {
+		return sha, nil
+	}
+	return "", errf("no unique commit matches %s", abbrev)
 }
 
 func (r ImportSource) Select(names []string) ([]ImportSkill, error) {
@@ -247,6 +290,7 @@ type LibraryImport struct {
 	Detail  string `json:"detail,omitempty"`
 	License string `json:"license,omitempty"` // first line of the license file that ships with the skill
 	Audit   string `json:"audit,omitempty"`   // audit level of the staged copy: ok, info, review
+	Tokens  int    `json:"tokens"`            // description tokens the skill adds to every session
 }
 
 // LicenseSummary names the license that ships in a skill folder: the first
@@ -297,6 +341,7 @@ func importOne(src ImportSource, s ImportSkill, dry, allowRisky bool, preview fu
 	defer os.RemoveAll(staged)
 	info.License = LicenseSummary(staged)
 	info.Audit = auditSkill(staged, s.Name).Level
+	info.Tokens = SkillTokens(staged)
 	note, err := checkImportAudit(staged, s.Name, allowRisky)
 	if err != nil {
 		return "", "", err

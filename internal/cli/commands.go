@@ -29,7 +29,7 @@ var subcommandFlags = map[string]map[string]string{
 		"new": "d= description= from-file= lang= no-commit",
 	},
 	"upstream": {
-		"verify": "j= json", "candidates": "ticked new json",
+		"verify": "j= catalog= json", "candidates": "ticked new json",
 		"tick":   "tier= max-per-repo= repo= pack= reset line= untick",
 		"import": "dry-run update rename-collisions allow-risky json",
 	},
@@ -37,6 +37,7 @@ var subcommandFlags = map[string]map[string]string{
 }
 
 func init() {
+	core.EmbeddedCatalog, _ = skillman.Assets.ReadFile("staging/catalog.json")
 	reg("version", "", "Print the build version.", "", func(a *Args) int {
 		if len(a.Pos) != 0 {
 			return usage("skillman version")
@@ -59,6 +60,10 @@ func init() {
 		"Recommend skills for a project: detected packs with their skills, plus up to N (default 5, -1 = all)\n"+
 			"other library skills of the same stacks. Shows what is installed and the token cost.",
 		"stack= task= limit= extra= C= brief json", cmdRecommend)
+	reg("setup", "[dir] [-C dir] [--pack P]… [--dry-run] [--yes] [--allow-risky] [--json]",
+		"Set up a project in one step: detect its stacks, import the packs' missing skills from pinned upstream "+
+			"sources (license and audit gates apply), then install them. Shows the plan first; --yes applies it.",
+		"C= pack= dry-run yes allow-risky json", cmdSetup)
 	reg("suggest", "[dir] [--json]", "Suggest packs from the project's manifests (package.json, pyproject.toml, go.mod, …).",
 		"C= json", cmdSuggest)
 	reg("taxonomy", "[--default] [--json]",
@@ -66,8 +71,9 @@ func init() {
 		"default json", cmdTaxonomy)
 
 	// project
-	reg("add", "<skill|@pack>… [dir] [-C dir] [--force] [--dry-run] [--json]",
-		"Copy skills and packs into a project (.agents/skills + .claude/skills link + manifest).", "C= force dry-run json", cmdAdd)
+	reg("add", "<skill|@pack>… | <owner/repo>[@ref] --skill NAME… [dir] [-C dir] [--force] [--dry-run] [--json]",
+		"Copy skills and packs into a project (.agents/skills + .claude/skills link + manifest). "+
+			"add <owner/repo>[@ref] --skill NAME imports from GitHub first (audited, pinned).", "C= force dry-run json skill= commit= allow-risky", cmdAdd)
 	reg("remove", "<skill|@pack>… [-C dir] [--json]",
 		"Remove skills or a pack from a project (to trash; skills still used by another pack stay).", "C= json", cmdRemove)
 	reg("status", "[dir] [-C dir] [--agents [--include-global]] [--json]", "Project skill state, or on-disk skill locations by agent with --agents.",
@@ -123,7 +129,7 @@ func init() {
 		"", cmdLibrary)
 	reg("upstream", "verify|candidates|tick|import …",
 		"Import pipeline:\n"+
-			"  upstream verify [repos.txt] [-j 8]       sparse-clone upstream repos, list candidate skills\n"+
+			"  upstream verify [repos.txt] [-j 8] [--catalog FILE]  sparse-clone upstream repos, list candidate skills\n"+
 			"  upstream candidates [words] [--ticked] [--new] [--json]\n"+
 			"  upstream tick [--tier T] [--max-per-repo N] [--repo R]… [--pack P]… [--reset] [--line N]… [--untick]\n"+
 			"  upstream import [--dry-run] [--update] [--rename-collisions] [--allow-risky]",
@@ -597,9 +603,39 @@ func splitTarget(items []string, c string) ([]string, string) {
 	return items, c
 }
 
+// repoSource reports whether an add argument names a GitHub repository rather
+// than a library skill, a pack or a project directory.
+func repoSource(s string) bool {
+	if strings.HasPrefix(s, "@") || core.Exists(s) {
+		return false
+	}
+	_, ok := core.ImportRepo(s)
+	return ok
+}
+
 func cmdAdd(a *Args) int {
 	if len(a.Pos) == 0 {
 		return usage("skillman add <skill|@pack>… [dir] [--force] [--dry-run]")
+	}
+	if repoSource(a.Pos[0]) {
+		if len(a.Pos) > 2 || a.Has("force") {
+			return usage("skillman add <owner/repo>[@ref] [dir] --skill NAME… [--dry-run] [--allow-risky]")
+		}
+		target := a.Str("C", "")
+		if len(a.Pos) == 2 {
+			if target != "" || !core.IsDir(a.Pos[1]) {
+				return usage(fmt.Sprintf("%s is not a project directory; choose skills with --skill %s (the project is [dir] or -C dir, not both)", a.Pos[1], a.Pos[1]))
+			}
+			target = a.Pos[1]
+		}
+		a.vals["C"] = []string{orDot(target)}
+		a.Pos = a.Pos[:1]
+		return runImport(a, true)
+	}
+	for _, f := range []string{"skill", "commit", "allow-risky"} {
+		if a.Has(f) {
+			return usage("--" + f + " applies to add <owner/repo>; library skills and packs need no source")
+		}
 	}
 	items, target := splitTarget(a.Pos, a.Str("C", ""))
 	d, err := core.ResolveProject(target, false)
@@ -1081,10 +1117,11 @@ func cmdBootstrap(a *Args) int {
 	return 0
 }
 
-func cmdInit(a *Args) int {
+// initLibrary creates or refreshes the library; say reports each step.
+func initLibrary(say func(format string, args ...any)) error {
 	for _, d := range []string{core.SKILLS, core.PACKS, core.STAGING} {
 		if err := os.MkdirAll(d, 0o755); err != nil {
-			return fail(err)
+			return err
 		}
 	}
 	copied := 0
@@ -1101,11 +1138,11 @@ func cmdInit(a *Args) int {
 		}
 		return nil
 	})
-	outf("packs: %d new starter pack(s) in %s\n", copied, core.PACKS)
+	say("packs: %d new starter pack(s) in %s\n", copied, core.PACKS)
 	if rt := filepath.Join(core.STAGING, "repos.txt"); !core.Lexists(rt) {
 		b, _ := skillman.Assets.ReadFile("staging/repos.txt")
 		os.WriteFile(rt, b, 0o644)
-		outf("staging/repos.txt: curated upstream list\n")
+		say("staging/repos.txt: curated upstream list\n")
 	}
 	sk := filepath.Join(core.SKILLS, core.SelfSkill)
 	srcJSON := filepath.Join(sk, "SOURCE.json")
@@ -1120,12 +1157,12 @@ func cmdInit(a *Args) int {
 				src.Set(kv[0].(string), kv[1])
 			}
 			core.WriteJSON(srcJSON, src)
-			outf("skill 'skillman' installed in the library (agents: skillman agent-setup)\n")
+			say("skill 'skillman' installed in the library (agents: skillman agent-setup)\n")
 		}
 	}
 	if rm := filepath.Join(core.LIB, "README.md"); !core.Lexists(rm) || isLegacyReadme(readOr(rm)) {
 		if err := core.AtomicWrite(rm, []byte(libraryReadme)); err == nil {
-			outf("README.md: current commands (any earlier text stays in the library's git history)\n")
+			say("README.md: current commands (any earlier text stays in the library's git history)\n")
 		}
 	}
 	if gi := filepath.Join(core.LIB, ".gitignore"); !core.Lexists(gi) {
@@ -1133,27 +1170,58 @@ func cmdInit(a *Args) int {
 	}
 	if !core.IsDir(filepath.Join(core.LIB, ".git")) {
 		if r := core.Git([]string{"init", "-q"}, core.LIB, 30); r.Code != 0 {
-			return fail(fmt.Errorf("git init failed: %s", strings.TrimSpace(r.Stderr)))
+			return fmt.Errorf("git init failed: %s", strings.TrimSpace(r.Stderr))
 		}
 	}
 	// a dangling scripts link left by skillman <= 0.1 (python) installs
 	if sl := filepath.Join(core.LIB, "scripts"); core.IsSymlink(sl) && !core.Exists(sl) {
 		os.Remove(sl)
-		outf("removed dangling %s (python scripts are gone; use skillman)\n", sl)
+		say("removed dangling %s (python scripts are gone; use skillman)\n", sl)
 	}
 	if _, _, _, err := core.RebuildIndex(true); err != nil {
-		return fail(err)
+		return err
 	}
 	// Give a new library a first commit, so later changes show up as reviewable diffs.
 	created, err := core.InitializeLibraryHistory()
 	if err != nil {
 		errfln("warning: could not initialize library history: %v", err)
 	} else if created {
-		outf("committed the new library\n")
+		say("committed the new library\n")
+	}
+	return nil
+}
+
+func cmdInit(a *Args) int {
+	if err := initLibrary(outf); err != nil {
+		return fail(err)
 	}
 	outf("library ready at %s (%d skills)\n", core.LIB, len(core.LibraryNames()))
-	outf("Preview starter sources: skillman bootstrap --pack core --dry-run\n")
+	outf("Set up a project: skillman setup [dir]   (or preview starter sources: skillman bootstrap --pack core --dry-run)\n")
 	return 0
+}
+
+// libraryReady reports whether init has run: a half-created library (skills/ only,
+// from an older import) is refreshed rather than used.
+func libraryReady() bool {
+	return core.IsDir(core.SKILLS) && core.IsDir(core.PACKS) && core.Exists(filepath.Join(core.STAGING, "repos.txt"))
+}
+
+// ensureLibrary runs init quietly the first time a command needs the library.
+// Parallel first runs (agents, CI jobs) wait for one init instead of racing git init.
+func ensureLibrary() error {
+	if libraryReady() {
+		return nil
+	}
+	unlock, err := core.DirLock(core.LIB)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	if libraryReady() {
+		return nil
+	}
+	errfln("creating the skill library at %s (first use; set SKILL_LIBRARY to choose another place)", core.LIB)
+	return initLibrary(func(string, ...any) {})
 }
 
 func readOr(p string) string {

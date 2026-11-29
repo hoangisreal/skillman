@@ -10,12 +10,16 @@ import (
 
 type importReport struct {
 	core.ImportSource
-	Project   string               `json:"project,omitempty"`
-	Library   []core.LibraryImport `json:"library,omitempty"`
-	Install   []core.Result        `json:"install,omitempty"`
-	ApplyArgs []string             `json:"apply_args,omitempty"`
-	RetryArgs []string             `json:"retry_args,omitempty"`
-	Error     string               `json:"error,omitempty"`
+	Project string `json:"project,omitempty"`
+	// With a project: description tokens the selection adds and the budget after it.
+	AddedTokens int                  `json:"added_tokens,omitempty"`
+	BudgetAfter int                  `json:"budget_after,omitempty"`
+	Budget      int                  `json:"budget,omitempty"`
+	Library     []core.LibraryImport `json:"library,omitempty"`
+	Install     []core.Result        `json:"install,omitempty"`
+	ApplyArgs   []string             `json:"apply_args,omitempty"`
+	RetryArgs   []string             `json:"retry_args,omitempty"`
+	Error       string               `json:"error,omitempty"`
 }
 
 func (r importReport) output(a *Args, err error) int {
@@ -45,6 +49,12 @@ func (r importReport) output(a *Args, err error) int {
 		for _, s := range r.Install {
 			outf("  project  %s  %s\n", s.Name, s.Message)
 		}
+		if r.Budget > 0 {
+			outf("≈%d added description tokens → %d/%d\n", r.AddedTokens, r.BudgetAfter, r.Budget)
+			if r.BudgetAfter > r.Budget {
+				outf("warning: over the description token budget\n")
+			}
+		}
 		if len(r.RetryArgs) > 0 {
 			outf("retry args: ")
 			printJSON(r.RetryArgs)
@@ -69,7 +79,11 @@ func (r importReport) output(a *Args, err error) int {
 	return 0
 }
 
-func cmdImport(a *Args) int {
+func cmdImport(a *Args) int { return runImport(a, false) }
+
+// runImport imports into the library and, with -C, installs into the project.
+// viaAdd is `skillman add <owner/repo>`, which always has a project.
+func runImport(a *Args, viaAdd bool) int {
 	var r importReport
 	if len(a.Pos) != 1 {
 		return usage("import <owner/repo or GitHub URL> [--list | --skill name ...] [-C project] [--dry-run] [--json]")
@@ -87,7 +101,12 @@ func cmdImport(a *Args) int {
 	}
 	selected, err := src.Select(a.List("skill"))
 	if err != nil || len(selected) == 0 {
-		return r.output(a, err)
+		rc := r.output(a, err)
+		if err == nil && viaAdd {
+			errfln("%s has %d skills; choose with: skillman add %s --skill <name> [--skill <name>…]", src.Repo, len(src.Skills), a.Pos[0])
+			return 2
+		}
+		return rc
 	}
 	r.Skills = selected
 	// Keep directory scoping on replay, even if a branch is renamed or deleted.
@@ -119,6 +138,16 @@ func cmdImport(a *Args) int {
 	r.Library, r.Install, err = core.ImportToLibrary(src, selected, dry, a.Has("allow-risky"), r.Project)
 	if err != nil {
 		return r.output(a, err)
+	}
+	if r.Project != "" {
+		budget := core.TokenBudgetOf(r.Project)
+		man, _, _ := core.LoadProjectManifest(r.Project)
+		for _, s := range r.Library {
+			if _, installed := man.Skills[s.Name]; s.Action != "failed" && !installed {
+				r.AddedTokens += s.Tokens
+			}
+		}
+		r.Budget, r.BudgetAfter = budget.Budget, budget.Total+r.AddedTokens
 	}
 	var items []core.Item
 	for _, s := range r.Library {

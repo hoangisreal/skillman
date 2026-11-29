@@ -4,7 +4,6 @@ skills:
 - hf-cli
 - huggingface-best
 - huggingface-datasets
-- huggingface-llm-trainer
 - trl-training
 - unsloth
 - profile-model

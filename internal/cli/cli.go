@@ -343,8 +343,20 @@ func Run(prog string, argv []string) int {
 	if err != nil {
 		return usage(err.Error())
 	}
+	if minPos, ok := autoInit[c.name]; ok && len(a.Pos) >= minPos {
+		if err := ensureLibrary(); err != nil {
+			return fail(err)
+		}
+	}
 	return c.run(a)
 }
+
+// autoInit lists the commands that create the library on first use instead of
+// failing (or, for import, leaving a library without packs and history), with the
+// positional arguments each needs: a bare `skillman add` is a usage error and
+// creates nothing.
+var autoInit = map[string]int{"add": 1, "import": 1, "info": 1, "search": 1, "bootstrap": 0, "setup": 0,
+	"recommend": 0, "suggest": 0, "browse": 0}
 
 func runTUI(dir string) int {
 	if TUI == nil {
@@ -352,6 +364,9 @@ func runTUI(dir string) int {
 	}
 	p, err := core.ResolveProject(orDot(dir), dir == "")
 	if err != nil {
+		return fail(err)
+	}
+	if err := ensureLibrary(); err != nil {
 		return fail(err)
 	}
 	if err := TUI(p); err != nil {
@@ -380,20 +395,28 @@ func helpFor(name string) int {
 	return 0
 }
 
+// helpGroups orders the top-level help by task; unlisted commands go under Other.
+var helpGroups = []struct {
+	title    string
+	commands []string
+}{
+	{"Getting started", []string{"setup", "add", "recommend", "search", "info", "browse", "tui"}},
+	{"Project", []string{"status", "update", "remove", "diff", "pin", "unpin", "adopt", "new", "suggest", "repair-links", "export", "projects", "update-projects"}},
+	{"CI and security", []string{"audit", "verify", "doctor"}},
+	{"Library and upstream", []string{"import", "library", "upstream", "pack", "bootstrap", "trash", "taxonomy", "init", "agent-setup", "version"}},
+}
+
 func printHelp() {
 	outf(`skillman %s — cold skill library manager for coding agents (Claude Code, Codex, OpenCode)
 
 Usage: skillman [project-dir]          open the TUI (default: git root of the current dir)
-       skillman <command> [args]       every command is non-interactive; read commands take --json
+       skillman <command> [args]       read commands take --json; only setup asks, and only on a terminal
 
-Library: %s   (set SKILL_LIBRARY to change)
-
-Commands:
+Library: %s   (set SKILL_LIBRARY to change; created on first use)
 `, Version, core.LIB)
-	for _, c := range commands {
-		if c.hidden {
-			continue
-		}
+	listed := map[string]bool{}
+	show := func(c command) {
+		listed[c.name] = true
 		head := c.name
 		if c.args != "" {
 			head += " " + c.args
@@ -403,6 +426,24 @@ Commands:
 			outf("  %s\n  %-44s %s\n", head, "", first)
 		} else {
 			outf("  %-44s %s\n", head, first)
+		}
+	}
+	for _, g := range helpGroups {
+		outf("\n%s:\n", g.title)
+		for _, name := range g.commands {
+			if c := find(name); c != nil && !c.hidden {
+				show(*c)
+			}
+		}
+	}
+	other := false
+	for _, c := range commands {
+		if !c.hidden && !listed[c.name] {
+			if !other {
+				outf("\nOther:\n")
+				other = true
+			}
+			show(c)
 		}
 	}
 	outf(`
