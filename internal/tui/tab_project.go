@@ -159,7 +159,7 @@ func (t *projectTab) actions(m *Model) []action {
 			return t.run(m, map[bool]string{true: "pinned", false: "unpinned"}[pin], func() ([]core.Result, error) { return core.SetPin(p, names, pin) })
 		}},
 		{key: "s", label: "suggest", run: func(m *Model) tea.Cmd {
-			m.push(ask(m.lang.text("What are you working on? Leave blank for project suggestions."), "", "Vue component test", func(m *Model, task string) tea.Cmd {
+			m.push(ask(m.lang.text("What are you working on? Leave blank for project suggestions."), "", m.lang.text("e.g. fix a flaky test"), func(m *Model, task string) tea.Cmd {
 				return t.suggest(m, task, nil)
 			}))
 			return nil

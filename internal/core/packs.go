@@ -50,7 +50,7 @@ func LoadPack(name string) (*Pack, error) {
 	}
 	b, err := os.ReadFile(p)
 	if err != nil {
-		return nil, errf("pack not found: %s (see: skill-add --packs)", name)
+		return nil, errf("pack not found: %s (see: skillman pack list)", name)
 	}
 	v, err := yamlLoad(string(b))
 	if err != nil {

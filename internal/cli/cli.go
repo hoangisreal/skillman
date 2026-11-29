@@ -137,20 +137,40 @@ func (c *command) parse(argv []string) (*Args, error) {
 			return nil, fmt.Errorf("unknown flag %s for %s", s, c.name)
 		}
 	}
-	if subs := subcommandFlags[c.name]; subs != nil && len(a.Pos) > 0 {
-		spec, ok := subs[a.Pos[0]]
-		if !ok {
-			return nil, fmt.Errorf("unknown %s subcommand %q", c.name, a.Pos[0])
+	if subs := subcommandFlags[c.name]; subs != nil {
+		sub := defaultSubcommand[c.name]
+		if len(a.Pos) > 0 {
+			sub = a.Pos[0]
 		}
-		allowed := strings.Fields(c.flags + " " + spec)
-		for _, key := range used {
-			if !slices.Contains(allowed, key) {
-				return nil, fmt.Errorf("unexpected flag --%s for %s %s", strings.TrimSuffix(key, "="), c.name, a.Pos[0])
+		if sub != "" {
+			spec, ok := subs[sub]
+			if !ok {
+				return nil, fmt.Errorf("unknown %s subcommand %q", c.name, sub)
+			}
+			allowed := strings.Fields(c.flags + " " + spec)
+			for _, key := range used {
+				if !slices.Contains(allowed, key) {
+					return nil, fmt.Errorf("unexpected flag --%s for %s %s", strings.TrimSuffix(key, "="), c.name, sub)
+				}
+			}
+		}
+	}
+	for _, key := range intFlags {
+		for _, v := range a.vals[key] {
+			if _, err := strconv.Atoi(v); err != nil {
+				return nil, fmt.Errorf("--%s expects a whole number, got %q", key, v)
 			}
 		}
 	}
 	return a, nil
 }
+
+// defaultSubcommand is what a grouped command runs without a subcommand
+// (the others print their help), so its flags are checked against that one.
+var defaultSubcommand = map[string]string{"trash": "list"}
+
+// intFlags are read with Args.Int, which would otherwise fall back to the default.
+var intFlags = []string{"limit", "extra", "j", "max-per-repo"}
 
 func wantsHelp(argv []string) bool {
 	for _, arg := range argv {

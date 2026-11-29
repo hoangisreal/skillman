@@ -9,6 +9,7 @@ official core flutter/skills
 official core expo/skills
 official core callstackincubator/agent-skills
 official core vuejs-ai/skills
+official core antfu/skills skills
 official core sveltejs/ai-tools tools/skills
 official core shadcn-ui/ui skills/shadcn
 official core fastapi/fastapi fastapi/.agents/skills

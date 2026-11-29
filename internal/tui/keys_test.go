@@ -48,3 +48,46 @@ func TestManualPickerClosesAfterInstall(t *testing.T) {
 	check(t, installed(e.proj)["alpha"], "alpha installed")
 	check(t, len(m.modals) == 0, "picker still open after install: %d modals", len(m.modals))
 }
+
+// On a narrow terminal the preview pane is not drawn, so tab must not move focus into it.
+func TestTabSkipsHiddenPreview(t *testing.T) {
+	e := setup(t)
+	d := newDriver(t, e.proj)
+	m := d.m
+	d.send(tea.WindowSizeMsg{Width: 80, Height: 24})
+	m.render()
+
+	lib := m.tabs[0].(*libraryTab)
+	lib.setFocus(1)
+	d.press("tab")
+	check(t, lib.focus != 2, "library: tab from the list focused the hidden preview")
+	lib.setFocus(0)
+	d.send(tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift})
+	check(t, lib.focus != 2, "library: shift+tab from search focused the hidden preview")
+
+	m.setTab(1)
+	br := m.tabs[1].(*browseTab)
+	m.render()
+	br.setFocus(1)
+	d.press("tab")
+	check(t, br.focus != 3, "browse: tab from the list focused the hidden preview")
+	br.setFocus(0)
+	d.send(tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift})
+	check(t, br.focus != 3, "browse: shift+tab from the tree focused the hidden preview")
+
+	// Focus already on the preview when the terminal shrinks moves back to the list.
+	d.send(tea.WindowSizeMsg{Width: 160, Height: 45})
+	m.render()
+	br.setFocus(3)
+	d.send(tea.WindowSizeMsg{Width: 80, Height: 24})
+	m.render()
+	check(t, br.focus == 1, "browse: focus stayed on the hidden preview after a resize: %d", br.focus)
+
+	m.setTab(0)
+	d.send(tea.WindowSizeMsg{Width: 160, Height: 45})
+	m.render()
+	lib.setFocus(2)
+	d.send(tea.WindowSizeMsg{Width: 80, Height: 24})
+	m.render()
+	check(t, lib.focus == 1 && lib.tbl.focused, "library: focus stayed on the hidden preview after a resize: %d", lib.focus)
+}

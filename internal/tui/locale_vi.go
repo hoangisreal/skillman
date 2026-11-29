@@ -12,6 +12,7 @@ var vietnameseMessages = map[string]string{
 	"Project skill is invalid.":                                                                          "Skill trong dự án không hợp lệ.",
 	"Enter to name the output file · Esc to cancel":                                                      "Enter để chọn tên tệp · Esc để hủy",
 	"What are you working on? Leave blank for project suggestions.":                                      "Bạn đang làm gì? Có thể nhập từ khóa kỹ thuật hoặc để trống để gợi ý theo dự án.",
+	"e.g. fix a flaky test":                                                                              "vd: sửa test lúc đạt lúc lỗi",
 	"No matching local skills":                                                                           "Thư viện chưa có skill phù hợp",
 	"Choose other skills":                                                                                "Chọn skill khác",
 	"Preview installation":                                                                               "Xem trước cài đặt",

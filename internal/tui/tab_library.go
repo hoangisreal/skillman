@@ -203,7 +203,7 @@ func (t *libraryTab) key(m *Model, msg tea.KeyPressMsg) (tea.Cmd, bool) {
 			}
 			return nil, true
 		case "shift+tab":
-			t.setFocus(2)
+			t.setFocus(t.previewOr(1))
 			return nil, true
 		case "ctrl+a":
 			t.tbl.selectAll()
@@ -219,7 +219,7 @@ func (t *libraryTab) key(m *Model, msg tea.KeyPressMsg) (tea.Cmd, bool) {
 	case 1:
 		switch k {
 		case "tab":
-			t.setFocus(2)
+			t.setFocus(t.previewOr(0))
 			return nil, true
 		case "shift+tab":
 			t.setFocus(0)
@@ -242,6 +242,14 @@ func (t *libraryTab) key(m *Model, msg tea.KeyPressMsg) (tea.Cmd, bool) {
 		}
 	}
 	return nil, false
+}
+
+// previewOr is the preview's focus index when the pane is drawn, else fallback.
+func (t *libraryTab) previewOr(fallback int) int {
+	if t.prev.v.area.w > 0 {
+		return 2
+	}
+	return fallback
 }
 
 func (t *libraryTab) paste(m *Model, s string) tea.Cmd {
@@ -326,6 +334,9 @@ func (t *libraryTab) view(m *Model, r rect) []string {
 	lw := int(float64(r.w) * t.split)
 	if r.w < 90 { // narrow terminal: list only, preview on enter
 		lw = r.w
+		if t.focus == 2 { // the terminal shrank while the preview had focus
+			t.setFocus(1)
+		}
 	}
 	bodyH := r.h - 1
 	listLines := t.tbl.render(m.lang, rect{r.x, r.y + 1, lw, bodyH})

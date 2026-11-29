@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- `@dotnet` stack pack (`dotnet-webapi`, `optimizing-ef-core-queries`, `dotnet-breaking-changes` from
+  `dotnet/skills`; its `run-tests` is left out because a Gradle skill in the curated list has the same name). Stack detection and the taxonomy already pointed at it, so a project with only `*.csproj`,
+  `*.sln`, `*.fsproj` or `global.json` showed no stack. A test checks that every pack they name ships.
+- `antfu/skills` in `staging/repos.txt`: it supplies seven `@web-vue` skills, which `upstream tick --pack web-vue`
+  could not find.
+
+### Fixed
+- Number options (`--limit`, `--extra`, `-j`, `--max-per-repo`) reject a value that is not a whole number instead of
+  using the default.
+- `trash` without a subcommand runs `list` and now rejects flags of other subcommands (`trash --yes`).
+- `pack list --all` no longer says vendor packs are hidden; `pack not found` points at `skillman pack list` instead
+  of the Python-era `skill-add --packs`.
+- TUI: on a narrow terminal, `tab` in Library and Browse skips the preview pane that is not drawn, and focus left on
+  it moves back to the list when the terminal shrinks.
+- TUI: the Project tab's suggest prompt no longer shows a Vue example in every project.
+- The bundled `skillman` skill tells agents to make project-only skills with `skillman new <name> --project`.
+
 ## 0.3.0 — 2026-11-29
 
 ### Added
