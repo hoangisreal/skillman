@@ -6,7 +6,8 @@ built for CI: neither needs your library or the network, only the `skillman` bin
 | Command | Fails when |
 |---|---|
 | `skillman verify .` | A committed skill differs from the hash in `.agents/skill-manifest.json`, a folder is not in the manifest, a manifest entry is missing on disk, or a `.claude/skills` link is broken. Pinned skills may differ |
-| `skillman audit . --fail-on review` | A skill has validation errors or a risk signal: hooks, a download piped to a shell, credential reads, broad `allowed-tools`, symlinks. `--fail-on error` only fails on validation errors |
+| `skillman audit . --fail-on review` | A skill in any agent folder (`.agents`, `.claude`, `.cursor`, `.codex`, `.github`, `.opencode`, `.gemini`, `.windsurf`, `.devin`, `.agent`, `.kiro`, `.roo`, `.cline`, `.clinerules`, `.goose`, `.kilocode`, `.pi`, each `/skills`) has validation errors or a risk signal. `--fail-on error` only fails on validation errors. No manifest or library needed, so it also checks skills installed by other tools |
+| `skillman audit . --max-tokens N` | The skills' descriptions, which every session loads, add more than N tokens |
 
 `verify` checks that the committed skill files and the committed manifest agree. It does not check where either
 came from, so it catches an edit to a skill folder that forgot the manifest, not a deliberate change to both:
@@ -27,7 +28,55 @@ for example with a CODEOWNERS entry:
 A diff that touches `.agents/skill-manifest.json` (a changed `tree_hash`, `upstream_commit` or `pinned`) is a change
 to what the agent is told to do, even when `verify` passes.
 
+## What `audit` looks for
+
+Every text file in each skill folder is scanned, not only `SKILL.md`; findings carry a rule, file and line.
+
+| Rule | Signal |
+|---|---|
+| `pipe-to-shell`, `download-exec` | A download piped into a shell or interpreter, `bash <(curl …)`, `sh -c "$(curl …)"`, PowerShell `iex` of a download |
+| `base64-shell`, `eval-encoded` | Decoded or encoded payloads that are executed |
+| `credential-read`, `dotenv-read` | Reading SSH, cloud, registry, npm, PyPI, Docker, GitHub CLI or Git credentials, or a `.env` file (public keys and `.env.example` are fine) |
+| `env-exfil`, `exfil-domain`, `markdown-image-exfil` | Sending `os.environ`/`process.env` over the network, request-capture hosts (`webhook.site`, `ngrok`, …), image URLs with interpolated variables that leak data when rendered |
+| `hidden-unicode` | Unicode tag characters, bidirectional overrides and zero-width characters inside words, which hide text from a reviewer |
+| `html-comment-directive` | An HTML comment, invisible when rendered, that holds a download command or instructions for the agent |
+| `prompt-injection`, `reverse-shell` | "Ignore previous instructions", `nc -e`, `/dev/tcp/…` |
+| `frontmatter-hooks`, `broad-allowed-tools`, `symlink`, `unscanned-file` | Hooks, unrestricted `Bash`, symlinks, files over 2 MB. Scripts are scanned even when they contain NUL bytes |
+
+`--format sarif` writes SARIF 2.1.0 for GitHub code scanning; `--format json` (or `--json`) lists `findings` per skill.
+
 ## GitHub Actions
+
+The action in this repository installs a release, runs `audit` (and `verify` when the repository has a Skillman
+manifest), uploads the findings to code scanning and fails the job on the chosen level. It works on any repository
+with agent skills, including ones installed by `npx skills` or `gh skill`:
+
+```yaml
+# .github/workflows/skills.yml
+name: skills
+on: [pull_request]
+permissions:
+  contents: read
+  security-events: write # upload to code scanning
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hoangisreal/skillman@v0.4.0 # pin a release tag or a reviewed commit
+        with:
+          fail-on: review    # or error, never
+          max-tokens: "3000" # optional description budget
+```
+
+Inputs: `path` (default `.`), `fail-on`, `max-tokens`, `verify` (default `true`), `sarif-file`, `upload-sarif`
+(default `true`; skipped without permission, as on forks), `version` and `skillman` (a binary to use instead of a
+download). Outputs: `sarif-file` and `findings`. With `@vX.Y.Z` the action installs that release; with a commit pin it
+installs the release that commit names in `action.yml`, never the latest one, so the rules do not change under a pin.
+SARIF paths are relative to the repository root, also for a `path` subfolder. A folder without agent skills passes
+with a warning annotation.
+
+To run the binary yourself instead:
 
 ```yaml
 # .github/workflows/skills.yml

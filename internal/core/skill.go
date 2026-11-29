@@ -239,58 +239,13 @@ func SourceOf(d string) string {
 
 // ── validation ──
 
-type suspicious struct {
-	rx    *regexp.Regexp
-	label string
-}
-
-var Suspicious = []suspicious{
-	{regexp.MustCompile(`(?i)(curl|wget)[^\n|]*\|\s*(sudo\s+)?(ba|z)?sh\b`), "pipe download to shell"},
-	{regexp.MustCompile(`(?i)base64\s+(-d|--decode)[^\n]*\|\s*(ba|z)?sh`), "base64 decode piped to shell"},
-	{regexp.MustCompile(`(?i)eval\s*\(\s*(atob|base64|Buffer\.from)`), "eval of encoded payload"},
-	{regexp.MustCompile(`(?i)(cat|read|open)[^\n]{0,40}(~|\$HOME)/\.(ssh|aws|kube|netrc)`), "reads credential dir"},
-	{nil, "reads .env"}, // needs a negative lookahead: see readsDotEnv
-	{regexp.MustCompile(`(?i)ignore (all )?(previous|prior) instructions`), "prompt-injection phrase"},
-	{regexp.MustCompile(`(?i)(nc|ncat|socat)\s+-[a-z]*e\b`), "reverse shell"},
-}
-
 var (
 	dotEnvAt     = regexp.MustCompile(`(?i)\.env\b`)
 	dotEnvPrefix = regexp.MustCompile(`(?i)(cat|source|read|open)\s*\(?['"]?[^\s'"]*$`)
 	dotEnvSample = regexp.MustCompile(`(?i)^\.(example|template|sample)`)
 )
 
-// readsDotEnv = re.search(r"(cat|source|read|open)\s*\(?['\"]?[^\s'\"]*\.env\b(?!\.(example|template|sample))", body, re.I)
-func readsDotEnv(body string) bool {
-	for _, loc := range dotEnvAt.FindAllStringIndex(body, -1) {
-		if dotEnvSample.MatchString(body[loc[1]:]) {
-			continue
-		}
-		lo := loc[0] - 4096
-		if lo < 0 {
-			lo = 0
-		}
-		if dotEnvPrefix.MatchString(body[lo:loc[0]]) {
-			return true
-		}
-	}
-	return false
-}
-
-// SuspiciousLabels returns the labels of every risk pattern found in body.
-func SuspiciousLabels(body string) []string {
-	var out []string
-	for _, s := range Suspicious {
-		if s.rx == nil {
-			if readsDotEnv(body) {
-				out = append(out, s.label)
-			}
-		} else if s.rx.MatchString(body) {
-			out = append(out, s.label)
-		}
-	}
-	return out
-}
+// The audit rules (Rules, ScanText, SuspiciousLabels) live in rules.go.
 
 type category struct {
 	name string
