@@ -49,8 +49,16 @@ func TestProjectSkillDiscovery(t *testing.T) {
 	runOK(t, "library", "rebuild-index")
 	runOK(t, "new", "shop-checkout", "--project", "-C", p, "-d", "Calculate cart totals VAT and payment for checkout")
 	var info struct{ Source, Body, Path string }
-	if rc := runJSON(t, &info, "info", "shop-checkout", "-C", p, "--body"); rc != 0 || info.Source != "project" || info.Path != core.Dest(p, "shop-checkout") || !strings.Contains(info.Body, "payment") {
+	if rc := runJSON(t, &info, "info", "shop-checkout", "-C", p, "--body"); rc != 0 || info.Source != "project" || !strings.Contains(info.Body, "payment") {
 		t.Errorf("info: %+v", info)
+	}
+	got, err := os.Stat(info.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want, err := os.Stat(core.Dest(p, "shop-checkout"))
+	if err != nil || !os.SameFile(got, want) {
+		t.Fatalf("info path %q does not identify the project skill: %v", info.Path, err)
 	}
 	if rc, out, _ := run(t, "diff", "shop-checkout", "-C", p); rc != 0 || strings.Contains(out, "+++") || !strings.Contains(out, "project") {
 		t.Errorf("diff: %d %s", rc, out)
