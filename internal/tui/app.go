@@ -181,13 +181,23 @@ func (m *Model) Init() tea.Cmd {
 			m.notify(m.lang.format("%d pack problem(s), e.g. %s: %s", bad, probs[0].Pack, probs[0].Problem), true)
 		}
 	}
-	if len(m.d.rows) == 0 {
-		m.notify(m.lang.format("library is empty: %s (run: skillman init, then the Upstream tab)", core.LIB), true)
+	if libraryEmpty(m.d.rows) {
+		m.notify(m.lang.text("the library has no skills yet: press S in the Project tab to set up this project, or ctrl+g to import from GitHub"), true)
 	}
 	if errs := m.d.tax.Errors; len(errs) > 0 {
 		m.notify(m.lang.format("taxonomy: %s", errs[0]), true)
 	}
 	return tea.Batch(cmds...)
+}
+
+// libraryEmpty is true when the library holds nothing but the bundled skillman skill.
+func libraryEmpty(rows []core.IndexRow) bool {
+	for _, r := range rows {
+		if r.Name != core.SelfSkill {
+			return false
+		}
+	}
+	return true
 }
 
 // noTimers disables spinner/notification timers (model tests drive Update synchronously).
@@ -312,6 +322,7 @@ func (m *Model) allActions() []action {
 	return append(acts,
 		action{key: "?", label: "Help", run: func(m *Model) tea.Cmd { m.push(newHelpModal(m)); return nil }, hidden: true},
 		action{key: "ctrl+p", label: "Commands", run: func(m *Model) tea.Cmd { m.push(newPalette(m)); return nil }, hidden: true},
+		action{key: "ctrl+g", label: "Import from GitHub", run: func(m *Model) tea.Cmd { return m.importFromGitHub() }, hidden: true},
 		action{key: "ctrl+r", label: "Reload", run: func(m *Model) tea.Cmd { m.notify(m.lang.text("reloaded"), false); return m.reload(true) }, hidden: true},
 		action{key: "q", label: "Quit", run: func(m *Model) tea.Cmd { return tea.Quit }, hidden: true},
 	)
@@ -624,9 +635,13 @@ func (m *Model) footer(w int) string {
 		x += sw
 		return true
 	}
-	limit := w - ansi.StringWidth("? "+m.lang.text(help.label)+"  ")
+	// Keep ? and ctrl+p visible on narrow terminals: they reach every hidden key.
+	limit := w - ansi.StringWidth("? "+m.lang.text(help.label)+"  ") - ansi.StringWidth("ctrl+p "+m.lang.text(palette.label)+"  ") - 3 // "…  "
 	for _, a := range m.tab().actions(m) {
 		if !a.hidden && !add(a, limit) {
+			limit = 0
+			sb.WriteString(stDim.Render("…") + "  ")
+			x += 3
 			break
 		}
 	}

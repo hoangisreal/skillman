@@ -158,6 +158,7 @@ func (t *projectTab) actions(m *Model) []action {
 			}
 			return t.run(m, map[bool]string{true: "pinned", false: "unpinned"}[pin], func() ([]core.Result, error) { return core.SetPin(p, names, pin) })
 		}},
+		{key: "S", label: "set up project", run: func(m *Model) tea.Cmd { return m.setupProject() }},
 		{key: "s", label: "suggest", run: func(m *Model) tea.Cmd {
 			m.push(ask(m.lang.text("What are you working on? Leave blank for project suggestions."), "", m.lang.text("e.g. fix a flaky test"), func(m *Model, task string) tea.Cmd {
 				return t.suggest(m, task, nil)
@@ -327,40 +328,70 @@ func previewSelection(m *Model, names []string, after func()) tea.Cmd {
 
 func (t *projectTab) showSuggestions(m *Model, rec search.Recommendation, task string) {
 	manual := m.lang.text("Choose other skills")
-	preview := m.lang.text("Preview installation")
-	use := m.lang.text("Read installed skill")
 	stack := m.lang.text("Declare project stacks")
 	baseline := m.lang.text("Preview @core")
+	previewAll := m.lang.text("Preview all suggested")
+	setupAll := m.lang.text("Set up project (packs, fetching missing skills)")
 	var options []option
 	title := m.lang.text("No matching local skills")
 	var chosen search.Choice
-	if len(rec.Shortlist) > 0 {
-		chosen = rec.Shortlist[0]
-		title = chosen.Name
-		if rec.Budget.Total+chosen.AddedTokens > rec.Budget.Budget {
-			title += " · " + m.lang.text("over budget")
+	choices := map[string]search.Choice{}
+	var toCopy []string
+	added := 0
+	for i, c := range rec.Shortlist {
+		if i == 0 {
+			chosen, title = c, m.lang.format("%d suggestion(s)", min(len(rec.Shortlist), 5))
 		}
-		label := fmt.Sprintf("%s (%s) · +%dt %s", chosen.Reason, m.lang.text(chosen.Evidence), chosen.AddedTokens, m.lang.text(chosen.State))
-		action := preview
-		if chosen.State == "ok" || chosen.Source == core.ProjectSource {
-			action = use
+		if i >= 5 {
+			break
 		}
-		options = append(options, option{action, label})
+		choices[c.Name] = c
+		label := fmt.Sprintf("%s (%s) · +%dt %s", c.Reason, m.lang.text(c.Evidence), c.AddedTokens, m.lang.text(c.State))
+		if rec.Budget.Total+c.AddedTokens > rec.Budget.Budget {
+			label += " · " + m.lang.text("over budget")
+		}
+		options = append(options, option{c.Name, label})
+		if core.NeedsProjectCopy(c.State) && c.Source != core.ProjectSource {
+			toCopy = append(toCopy, c.Name)
+			added += c.AddedTokens
+		}
+	}
+	if len(toCopy) > 1 {
+		options = append(options, option{previewAll, fmt.Sprintf("%s · +%dt", strings.Join(toCopy, ", "), added)})
+	}
+	hints := map[string]search.UpstreamHint{}
+	for _, u := range rec.Upstream {
+		key := "↓ " + u.Name
+		hints[key] = u
+		options = append(options, option{key, m.lang.text("upstream") + " · " + u.Repo + " · " + u.Description})
+	}
+	if len(rec.Upstream) > 0 && strings.TrimSpace(task) == "" {
+		options = append(options, option{setupAll, "S"})
 	}
 	options = append(options, option{manual, ""})
 	if !rec.HasStack {
 		options = append(options, option{stack, "vue, postgres"}, option{baseline, ""})
 	}
 	m.push(pick(title, options, func(m *Model, value string) tea.Cmd {
-		switch value {
-		case preview:
-			return previewSelection(m, []string{chosen.Name}, nil)
-		case use:
-			body, err := core.ReadText(filepath.Join(core.Dest(m.project, chosen.Name), "SKILL.md"))
-			if err != nil {
-				return m.notify(err.Error(), true)
+		if c, ok := choices[value]; ok {
+			if c.State == "ok" || c.Source == core.ProjectSource {
+				body, err := core.ReadText(filepath.Join(core.Dest(m.project, c.Name), "SKILL.md"))
+				if err != nil {
+					return m.notify(err.Error(), true)
+				}
+				m.push(newMDModal(c.Name, body))
+				return nil
 			}
-			m.push(newMDModal(chosen.Name, body))
+			return previewSelection(m, []string{c.Name}, nil)
+		}
+		if u, ok := hints[value]; ok {
+			return m.runHint(u.PreviewArgs, u.Name)
+		}
+		switch value {
+		case previewAll:
+			return previewSelection(m, toCopy, nil)
+		case setupAll:
+			return m.setupProject()
 		case stack:
 			m.push(ask(stack, "", "vue, postgres", func(m *Model, ids string) tea.Cmd {
 				return t.suggest(m, task, strings.Fields(strings.ReplaceAll(ids, ",", " ")))

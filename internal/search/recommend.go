@@ -1,6 +1,7 @@
 package search
 
 import (
+	"fmt"
 	"slices"
 	"sort"
 	"strings"
@@ -225,7 +226,7 @@ func upstreamHints(catalog *core.RecommendationCatalog, rows []core.IndexRow, wo
 	}
 	var hits []scored
 	seen := map[string]bool{}
-	for _, c := range core.ReadCandidates() {
+	for _, c := range core.CatalogCandidates() {
 		key := c.Repo + "/" + c.Name
 		if inLibrary[c.Name] || seen[key] || !core.KEBAB.MatchString(c.Name) {
 			continue
@@ -267,6 +268,31 @@ func upstreamHints(catalog *core.RecommendationCatalog, rows []core.IndexRow, wo
 	var out []UpstreamHint
 	for i := 0; i < len(hits) && i < limit; i++ {
 		out = append(out, hits[i].UpstreamHint)
+	}
+	return out
+}
+
+// packHints lists pack skills that the library lacks, in the given order, with
+// the upstream source the catalog pins for each.
+func packHints(names []string, limit int) []UpstreamHint {
+	seen := map[string]bool{}
+	names = slices.DeleteFunc(slices.Clone(names), func(n string) bool {
+		dup := seen[n]
+		seen[n] = true
+		return dup
+	})
+	found := core.ResolveSources(names)
+	var out []UpstreamHint
+	for _, n := range names {
+		src, ok := found[n]
+		if !ok || len(out) >= limit {
+			continue
+		}
+		args := []string{"add", src.Repo + "@" + src.Commit, "--skill", n, "--dry-run"}
+		if src.UpstreamName != "" {
+			args = []string{"setup", "--dry-run"} // installs the renamed pin under the pack's name
+		}
+		out = append(out, UpstreamHint{n, src.Repo, src.Description, args})
 	}
 	return out
 }
@@ -341,12 +367,22 @@ func Rank(catalog *core.RecommendationCatalog, project string, rows []core.Index
 	for _, row := range rows {
 		rowStacks[row.Name] = row.Stacks
 	}
+	// Pack skills the library lacks, stack packs before the baseline (brief mode
+	// empties the groups below, so collect them first).
+	var missing, missingBaseline []string
 	for i := range r.Groups {
 		g := &r.Groups[i]
 		visible := g.Skills[:0]
 		extras := 0
 		for _, s := range g.Skills {
 			inGroups[s.Name] = true
+			if !s.InLibrary && s.InPack && s.Source != core.ProjectSource {
+				if g.Reason == "baseline" {
+					missingBaseline = append(missingBaseline, s.Name)
+				} else {
+					missing = append(missing, s.Name)
+				}
+			}
 			if !brief && (s.InPack || extra < 0 || extras < extra) {
 				visible = append(visible, resolve(s))
 				if !s.InPack {
@@ -528,8 +564,13 @@ func Rank(catalog *core.RecommendationCatalog, project string, rows []core.Index
 	if len(r.Shortlist) == 0 {
 		if len(words) > 0 {
 			r.Upstream = upstreamHints(catalog, rows, words, r.Deps, detected, 3)
+		} else {
+			r.Upstream = packHints(append(missing, missingBaseline...), 8)
 		}
 		switch {
+		case len(r.Upstream) > 0 && len(words) == 0:
+			r.Message = fmt.Sprintf("No matching local skills. %d skills of the detected packs are available upstream; "+
+				"preview the project setup with skillman setup --dry-run, or one skill with upstream[].preview_args.", len(r.Upstream))
 		case len(r.Upstream) > 0:
 			var names []string
 			for _, u := range r.Upstream {

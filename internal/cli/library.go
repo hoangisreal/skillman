@@ -588,6 +588,11 @@ func cmdUpstream(a *Args) int {
 		if err != nil {
 			return fail(err)
 		}
+		if out := a.Str("catalog", ""); out != "" {
+			if err := core.WriteCatalog(res, out); err != nil {
+				return fail(err)
+			}
+		}
 		ok, total := 0, 0
 		for _, r := range res {
 			if len(r.Skills) > 0 {

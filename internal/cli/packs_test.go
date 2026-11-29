@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"io/fs"
 	"strings"
 	"testing"
 
@@ -46,5 +47,37 @@ func TestPackListAllShowsVendorPacks(t *testing.T) {
 	}
 	if _, out, _ := run(t, "pack", "list"); !strings.Contains(out, "vendor packs hidden") {
 		t.Errorf("pack list without flags lost the hint:\n%s", out)
+	}
+}
+
+// Every skill a shipped pack lists must have an upstream source in the shipped
+// catalog, or `setup` and `add @pack` cannot fetch it on a new library.
+func TestPackSkillsResolveInCatalog(t *testing.T) {
+	setup(t)
+	if len(core.EmbeddedCatalog) == 0 {
+		t.Fatal("no embedded catalog")
+	}
+	entries, err := fs.ReadDir(skillman.Assets, "packs")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range entries {
+		var pack struct {
+			Skills []string `yaml:"skills"`
+		}
+		b, _ := skillman.Assets.ReadFile("packs/" + e.Name())
+		if err := yaml.Unmarshal(b, &pack); err != nil {
+			t.Fatalf("%s: %v", e.Name(), err)
+		}
+		found := core.ResolveSources(pack.Skills)
+		for _, s := range pack.Skills {
+			src, ok := found[s]
+			switch {
+			case !ok:
+				t.Errorf("@%s lists %s, which no catalog repository supplies", strings.TrimSuffix(e.Name(), ".yaml"), s)
+			case !src.Licensed:
+				t.Errorf("@%s lists %s, which only %s supplies, without a license (imports refuse it)", strings.TrimSuffix(e.Name(), ".yaml"), s, src.Repo)
+			}
+		}
 	}
 }
