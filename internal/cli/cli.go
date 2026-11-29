@@ -355,7 +355,7 @@ func Run(prog string, argv []string) int {
 // failing (or, for import, leaving a library without packs and history), with the
 // positional arguments each needs: a bare `skillman add` is a usage error and
 // creates nothing.
-var autoInit = map[string]int{"add": 1, "import": 1, "info": 1, "search": 1, "bootstrap": 0, "setup": 0,
+var autoInit = map[string]int{"add": 1, "import": 1, "import-lock": 0, "info": 1, "search": 1, "bootstrap": 0, "setup": 0,
 	"recommend": 0, "suggest": 0, "browse": 0}
 
 func runTUI(dir string) int {
@@ -401,9 +401,9 @@ var helpGroups = []struct {
 	commands []string
 }{
 	{"Getting started", []string{"setup", "add", "recommend", "search", "info", "browse", "tui"}},
-	{"Project", []string{"status", "update", "remove", "diff", "pin", "unpin", "adopt", "new", "suggest", "repair-links", "export", "projects", "update-projects"}},
+	{"Project", []string{"status", "update", "remove", "diff", "pin", "unpin", "adopt", "new", "suggest", "trust", "agents-md", "repair-links", "export", "projects", "update-projects"}},
 	{"CI and security", []string{"audit", "verify", "doctor"}},
-	{"Library and upstream", []string{"import", "library", "upstream", "pack", "bootstrap", "trash", "taxonomy", "init", "agent-setup", "version"}},
+	{"Library and upstream", []string{"import", "import-lock", "library", "upstream", "pack", "bootstrap", "trash", "taxonomy", "init", "agent-setup", "version"}},
 }
 
 func printHelp() {

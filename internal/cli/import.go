@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/url"
 	"path/filepath"
+	"strings"
 
 	"github.com/hoangisreal/skillman/internal/core"
 )
@@ -113,6 +114,10 @@ func runImport(a *Args, viaAdd bool) int {
 	pinnedSource := src.Repo
 	if src.Subpath != "." {
 		u := url.URL{Scheme: "https", Host: "github.com", Path: "/" + src.Repo + "/tree/" + src.Commit + "/" + src.Subpath}
+		if core.IsHostRepo(src.Repo) {
+			host, p, _ := strings.Cut(src.Repo, "/")
+			u = url.URL{Scheme: "https", Host: host, Path: "/" + p + "/-/tree/" + src.Commit + "/" + src.Subpath}
+		}
 		pinnedSource = u.String()
 	}
 	apply := []string{"import", pinnedSource, "--commit", src.Commit}
@@ -135,6 +140,11 @@ func runImport(a *Args, viaAdd bool) int {
 		apply = append(apply, "--json")
 	}
 	dry := a.Has("dry-run")
+	if r.Project != "" {
+		if man, _, err := core.LoadProjectManifest(r.Project); err == nil && !man.Trust().Allows(src.Repo) {
+			return r.output(a, fmt.Errorf("%s is not trusted by %s; allow it with: skillman trust -C %s --add %s", src.Repo, r.Project, r.Project, core.TrustOwner(src.Repo)))
+		}
+	}
 	r.Library, r.Install, err = core.ImportToLibrary(src, selected, dry, a.Has("allow-risky"), r.Project)
 	if err != nil {
 		return r.output(a, err)

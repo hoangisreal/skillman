@@ -169,8 +169,10 @@ func RestoreTrash(slot string) (string, error) {
 		return "", err
 	}
 	if kind == "skill" {
-		if err := link(proj, name, man.copyMode()); err != nil {
-			return "", errors.Join(err, Move(origin, payload[0]))
+		if !man.claudeOff() {
+			if err := link(proj, name, man.copyMode()); err != nil {
+				return "", errors.Join(err, Move(origin, payload[0]))
+			}
 		}
 		if me, ok := m["manifest_entry"].(map[string]any); ok && me != nil {
 			entry := entryFromMap(me)

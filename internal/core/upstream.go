@@ -15,7 +15,16 @@ import (
 
 // ───────────── clones ─────────────
 
-func RemoteURL(repo string) string { return GitBase + repo + ".git" }
+// RemoteURL is the clone URL of owner/repo on GitHub, or of host/path on another
+// host. SKILLCORE_GIT_BASE (tests, mirrors) replaces the scheme and host for both.
+func RemoteURL(repo string) string {
+	if IsHostRepo(repo) && GitBase == defaultGitBase {
+		return "https://" + repo + ".git"
+	}
+	return GitBase + repo + ".git"
+}
+
+const defaultGitBase = "https://github.com/"
 
 func CloneDir(repo string) string {
 	return filepath.Join(REPO_CACHE, strings.ReplaceAll(repo, "/", "__"))

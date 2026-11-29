@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 func managedMirror(p string, e *Entry) bool {
@@ -30,7 +31,86 @@ func mirrorProblem(project, name string, entry *Entry, hash func(string) string)
 	}
 }
 
+// disableClaude removes the .claude/skills entries skillman manages (links to
+// .agents/skills and unmodified copies) and records claude_mode "off". Other
+// entries are left alone and reported.
+func disableClaude(d string, dry bool) ([]string, error) {
+	if err := CheckProjectDirs(d); err != nil {
+		return nil, err
+	}
+	if !dry {
+		unlock, err := ProjectLock(d)
+		if err != nil {
+			return nil, err
+		}
+		defer unlock()
+	}
+	m, _, err := LoadProjectManifest(d)
+	if err != nil {
+		return nil, err
+	}
+	copies := m.copyMode() && !m.claudeOff()
+	var msgs []string
+	var changes []installChange
+	rollback := func(err error) error {
+		for i := len(changes) - 1; i >= 0; i-- {
+			err = errors.Join(err, changes[i].rollback())
+		}
+		return err
+	}
+	for _, n := range m.SkillNames() {
+		lp := LinkP(d, n)
+		if !Lexists(lp) {
+			continue
+		}
+		managed := false
+		if IsSymlink(lp) {
+			v, _ := os.Readlink(lp)
+			managed = filepath.ToSlash(v) == "../../.agents/skills/"+n
+		} else if copies {
+			managed = replaceableMirror(d, n, m.Skills[n])
+		}
+		if !managed {
+			msgs = append(msgs, "kept "+lp+" (not a skillman link or copy)")
+			continue
+		}
+		msgs = append(msgs, "removed "+lp)
+		if dry {
+			continue
+		}
+		c := installChange{link: lp}
+		if err := c.backupMirror(); err != nil {
+			return msgs, rollback(err)
+		}
+		c.mirror = false
+		changes = append(changes, c)
+	}
+	if dry {
+		return msgs, nil
+	}
+	m.top.Set("claude_mode", "off")
+	if err := WriteManifest(d, m); err != nil {
+		return msgs, rollback(err)
+	}
+	for _, c := range changes {
+		c.finish()
+	}
+	// Drop the folder skillman created when nothing else is left in it.
+	skills := filepath.Join(d, ".claude", "skills")
+	if b, err := os.ReadFile(filepath.Join(skills, ".gitattributes")); err == nil && strings.Contains(string(b), "Keep Skillman manifest hashes stable") {
+		if entries, _ := os.ReadDir(skills); len(entries) == 1 {
+			os.Remove(filepath.Join(skills, ".gitattributes"))
+		}
+	}
+	os.Remove(skills)
+	os.Remove(filepath.Join(d, ".claude"))
+	return msgs, nil
+}
+
 func checkInstallTargets(project, name string, prev *Entry, copies bool) error {
+	if claudeOff(project) {
+		return nil
+	}
 	dest, path := Dest(project, name), LinkP(project, name)
 	for _, dir := range []string{filepath.Dir(dest), filepath.Dir(filepath.Dir(path)), filepath.Dir(path)} {
 		info, err := os.Lstat(dir)
@@ -102,6 +182,9 @@ func ClaudeMode(d string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if m.claudeOff() {
+		return "off", nil
+	}
 	if m.copyMode() {
 		return "copy", nil
 	}
@@ -109,6 +192,9 @@ func ClaudeMode(d string) (string, error) {
 }
 
 func ConvertClaudeMode(d, mode string, dry bool) ([]string, error) {
+	if mode == "off" {
+		return disableClaude(d, dry)
+	}
 	if mode != "copy" && mode != "symlink" {
 		return nil, errf("unknown Claude mode: %s", mode)
 	}
@@ -144,7 +230,7 @@ func ConvertClaudeMode(d, mode string, dry bool) ([]string, error) {
 		if IsSymlink(src) || !IsFile(filepath.Join(src, "SKILL.md")) {
 			return msgs, rollback(errf("invalid source: %s", src))
 		}
-		if copies == wantCopies && linkOK(d, n, copies, TreeHash) {
+		if !m.claudeOff() && copies == wantCopies && linkOK(d, n, copies, TreeHash) {
 			continue
 		}
 		if TreeHash(src) != m.Skills[n].TreeHash {

@@ -117,7 +117,7 @@ func TestRecommendTaskSearchesWholeLibrary(t *testing.T) {
 	mkskill(t, lib, "vue-testing-best-practices", "Use for Vue.js testing. Covers Vitest, Vue Test Utils and component testing.")
 	mkskill(t, lib, "vue-best-practices", "Vue 3 composition API best practices")
 	mkskill(t, lib, "multi-stage-dockerfile", "Write multi-stage Dockerfiles and deploy containers with Docker Compose")
-	mkskill(t, lib, "pytest-testing", "Python testing with pytest fixtures and component testing")
+	mkskill(t, lib, "fixture-component-testing", "Testing with shared fixtures and component testing")
 	mkskill(t, lib, "testing-library-patterns", "Testing Library patterns for any framework")
 	if err := core.SavePack(&core.Pack{Name: "web-vue", Skills: []string{"vue-best-practices", "vue-testing-best-practices"}}); err != nil {
 		t.Fatal(err)
@@ -143,7 +143,7 @@ func TestRecommendTaskSearchesWholeLibrary(t *testing.T) {
 	}
 	// A stack match wins over an equally good match elsewhere.
 	rec = Recommend(proj, rows, "component testing", 3, 0)
-	if len(rec.Shortlist) < 2 || rec.Shortlist[0].Name != "vue-testing-best-practices" || rec.Shortlist[1].Name != "pytest-testing" {
+	if len(rec.Shortlist) < 2 || rec.Shortlist[0].Name != "vue-testing-best-practices" || rec.Shortlist[1].Name != "fixture-component-testing" {
 		t.Fatalf("stack preference: %+v", rec.Shortlist)
 	}
 	// A stronger name match elsewhere still needs twice the score to win,
@@ -152,7 +152,7 @@ func TestRecommendTaskSearchesWholeLibrary(t *testing.T) {
 	if len(rec.Shortlist) < 2 || rec.Shortlist[0].Name != "vue-testing-best-practices" || rec.Shortlist[1].Name != "testing-library-patterns" {
 		t.Fatalf("stack bonus: %+v", rec.Shortlist)
 	}
-	if !slices.Contains(rec.InstallArgs, "vue-testing-best-practices") || slices.Contains(rec.InstallArgs, "testing-library-patterns") || slices.Contains(rec.InstallArgs, "pytest-testing") {
+	if !slices.Contains(rec.InstallArgs, "vue-testing-best-practices") || slices.Contains(rec.InstallArgs, "testing-library-patterns") || slices.Contains(rec.InstallArgs, "fixture-component-testing") {
 		t.Fatalf("install args: %v", rec.InstallArgs)
 	}
 	// Filler words do not count as matches.

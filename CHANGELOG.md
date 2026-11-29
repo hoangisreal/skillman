@@ -3,6 +3,25 @@
 ## Unreleased
 
 ### Added
+- `skillman import-lock` moves a project from `npx skills` (`skills-lock.json` v1 and v2) or dotagents
+  (`agents.lock`) to skillman: each pinned skill is imported through the license and audit gates, the existing
+  `.agents/skills` copy is adopted, and missing ones are installed.
+- `skillman trust` keeps a per-project allowlist of upstream owners and repositories in the manifest (as dotagents'
+  `[trust]` does). Installs, previews, `setup`, `import -C` and `add <owner/repo>` refuse other sources; local and
+  project-only skills are always allowed.
+- `skillman agents-md` writes the project's skill list into AGENTS.md between markers, for agents that read
+  AGENTS.md but not `.agents/skills`; `--check` fails CI when the list is out of date.
+- `repair-links --mode off` (`claude_mode: "off"`) for projects without Claude Code: no `.claude/skills` links or
+  copies are kept or created, and `verify`, `status` and `doctor` stop expecting them.
+- `import` and `add` accept HTTPS repositories on other hosts: GitLab (with subgroups and `/-/tree/<ref>/<dir>`),
+  GitHub Enterprise and others, named `host/group/project`. Library updates and trust work for them too.
+- Recommendations read dependencies from `pyproject.toml`, `requirements*.txt`, `go.mod`, `Cargo.toml`,
+  `composer.json` and `Gemfile`, not only `package.json`: a `fastapi-*` skill shows the dependency it fits, and a
+  `django-*` skill is ranked down in a project that does not use Django.
+- `status --agents` knows Gemini CLI, Antigravity, Amp, Windsurf (Devin), Roo Code, Cline, Goose and Kiro, from each
+  tool's documentation; global shadowing checks also cover `~/.cursor`, `~/.copilot` and `~/.gemini`.
+- A weekly workflow refreshes `staging/catalog.json` and opens a pull request, noting packs whose skills no longer
+  resolve to a licensed source.
 - `skillman audit` scans every agent skill folder in a project (`.agents`, `.claude`, `.cursor`, `.codex`, `.github`,
   `.opencode`, `.gemini`, `.windsurf`, `.devin`, `.agent`, `.kiro`, `.roo`, `.cline`, `.clinerules`, `.goose`,
   `.kilocode`, `.pi`), so it also checks skills that other tools installed, with no manifest or library. A link to an

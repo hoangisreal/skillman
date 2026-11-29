@@ -12,7 +12,7 @@ import (
 // toolFiles are files whose presence shows a tool is in use, even without a
 // matching package.json entry.
 var toolFiles = map[string]string{
-	"pnpm-lock.yaml": "pnpm", "pnpm-workspace.yaml": "pnpm", "bun.lock": "bun", "bun.lockb": "bun",
+	"pnpm-lock.yaml": "pnpm", "pnpm-workspace.yaml": "pnpm", "bun.lock": "bun", "bun.lockb": "bun", "uv.lock": "uv",
 	"turbo.json": "turbo", "components.json": "shadcn", "nx.json": "nx",
 	"wrangler.toml": "wrangler", "wrangler.json": "wrangler", "wrangler.jsonc": "wrangler",
 	"netlify.toml": "netlify-cli", "vercel.json": "vercel", "firebase.json": "firebase",
@@ -25,9 +25,10 @@ var toolConfigs = map[string]string{
 	"nuxt.config.": "nuxt", "svelte.config.": "svelte", "drizzle.config.": "drizzle-orm", "eslint.config.": "eslint",
 }
 
-// ProjectDependencies maps JavaScript packages and tools used by the project to
-// the file that shows it (package.json dependencies, lock and config files).
-// It returns nil when the project has no package.json.
+// ProjectDependencies maps packages and tools used by the project to the file
+// that shows it: package.json dependencies, lock and config files, and the
+// dependencies in pyproject.toml, requirements*.txt, go.mod, Cargo.toml,
+// composer.json and Gemfile. It returns nil when the project has none of them.
 func ProjectDependencies(d string) map[string]string {
 	files := append(scanFiles(d), deepPackageFiles(d)...)
 	deps := map[string]string{}
@@ -69,7 +70,8 @@ func ProjectDependencies(d string) map[string]string {
 			setDep(deps, manager, f)
 		}
 	}
-	if !js {
+	other := ecosystemDependencies(d, files, deps)
+	if !js && !other {
 		return nil
 	}
 	return deps
@@ -123,6 +125,13 @@ var toolSkills = map[string][]string{
 	"cloudflare": {"wrangler", "@cloudflare/*"},
 	"supabase":   {"@supabase/supabase-js", "@supabase/*", "supabase"}, "firebase": {"firebase", "firebase-admin"},
 	"netlify": {"netlify-cli", "@netlify/*"},
+	// Python, Go, Rust, PHP and Ruby frameworks and tools.
+	"fastapi": {"fastapi"}, "django": {"django"}, "flask": {"flask"}, "pytest": {"pytest"}, "pydantic": {"pydantic"},
+	"sqlalchemy": {"sqlalchemy"}, "celery": {"celery"}, "pandas": {"pandas"}, "polars": {"polars"},
+	"pytorch": {"torch"}, "torch": {"torch"}, "langchain": {"langchain", "langchain-*", "langgraph"},
+	"langgraph": {"langgraph"}, "streamlit": {"streamlit"}, "gradio": {"gradio"}, "uv": {"uv"},
+	"gin": {"gin"}, "cobra": {"cobra"}, "gorm": {"gorm"}, "tokio": {"tokio"}, "axum": {"axum"},
+	"actix": {"actix-web"}, "laravel": {"laravel"}, "symfony": {"symfony"}, "rails": {"rails"}, "rspec": {"rspec"},
 }
 
 // platformSkills may appear anywhere in a name ("nextjs-on-cloudflare");
@@ -130,15 +139,16 @@ var toolSkills = map[string][]string{
 // not about Next.js.
 var platformSkills = set("cloudflare", "supabase", "firebase", "netlify")
 
-// ToolUse describes the JavaScript tools a skill name refers to.
+// ToolUse describes the tools a skill name refers to.
 type ToolUse struct {
 	Used    []string // "next in apps/web/package.json"
 	Missing []string // tool name segments the project does not use, e.g. "cloudflare"
 }
 
-// ToolEvidence checks every segment of a skill name that names a JavaScript
-// tool ("nextjs-on-cloudflare": nextjs, cloudflare) against the project's
-// dependencies. It returns a zero ToolUse for non-JavaScript projects.
+// ToolEvidence checks every segment of a skill name that names a tool
+// ("nextjs-on-cloudflare": nextjs, cloudflare; "fastapi-testing": fastapi)
+// against the project's dependencies. It returns a zero ToolUse for a project
+// without dependency manifests.
 func ToolEvidence(name string, deps map[string]string) ToolUse {
 	var u ToolUse
 	if deps == nil {

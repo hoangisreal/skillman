@@ -49,12 +49,23 @@ type agentSkillDirs struct {
 	global  []string
 }
 
+// agentDirs lists where each agent reads skills (<dir>/skills), from the tools'
+// documentation as of 2026-11. Most read .agents/skills, the copy skillman installs;
+// Claude Code needs the .claude/skills mirror.
 var agentDirs = []agentSkillDirs{
 	{"claude-code", []string{".claude"}, []string{".claude"}},
-	{"codex", []string{".agents"}, []string{".agents"}},
+	{"codex", []string{".agents"}, []string{".agents", ".codex"}},
 	{"cursor", []string{".agents", ".cursor", ".claude", ".codex"}, []string{".agents", ".cursor", ".claude", ".codex"}},
 	{"github-copilot", []string{".agents", ".github", ".claude"}, []string{".agents", ".copilot"}},
 	{"opencode", []string{".agents", ".opencode", ".claude"}, []string{".agents", ".config/opencode", ".claude"}},
+	{"gemini-cli", []string{".agents", ".gemini"}, []string{".agents", ".gemini"}},
+	{"antigravity", []string{".agents", ".agent"}, []string{".gemini/config", ".gemini/antigravity", ".gemini/antigravity-cli"}},
+	{"amp", []string{".agents", ".claude"}, []string{".config/agents", ".claude"}},
+	{"windsurf", []string{".devin", ".agents", ".windsurf"}, []string{".config/devin", ".agents", ".codeium/windsurf"}},
+	{"roo-code", []string{".roo", ".agents"}, []string{".roo", ".agents"}},
+	{"cline", []string{".cline", ".clinerules", ".claude"}, []string{".cline"}},
+	{"goose", []string{".agents", ".goose"}, []string{".agents", ".config/goose"}},
+	{"kiro", []string{".kiro"}, []string{".kiro"}},
 }
 
 type scannedSkill struct {

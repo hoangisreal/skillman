@@ -1,0 +1,64 @@
+name: Refresh upstream catalog
+on:
+  schedule:
+    - cron: "17 4 * * 1" # Mondays
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: catalog
+  cancel-in-progress: false
+defaults:
+  run:
+    shell: bash # -eo pipefail: a failed verify or test is not hidden by tail or tee
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Verify curated repositories
+        run: |
+          go build -o "$RUNNER_TEMP/skillman" ./cmd/skillman
+          export SKILL_LIBRARY="$RUNNER_TEMP/library" SKILLMAN_STATE="$RUNNER_TEMP/state"
+          "$RUNNER_TEMP/skillman" init > /dev/null
+          "$RUNNER_TEMP/skillman" upstream verify staging/repos.txt -j 8 --catalog staging/catalog.json | tail -3
+      - name: Check packs against the new catalog
+        id: packs
+        continue-on-error: true
+        run: go test ./internal/cli -run 'TestPackSkillsResolveInCatalog|TestReferencedPacksShip' -count=1 2>&1 | tee "$RUNNER_TEMP/packs.txt"
+      - name: Open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PACKS: ${{ steps.packs.outcome }}
+        run: |
+          if git diff --quiet -- staging/catalog.json; then
+            echo "catalog unchanged"
+            exit 0
+          fi
+          branch="catalog/$(date -u +%Y-%m-%d)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add staging/catalog.json
+          git commit -qm "Refresh the upstream catalog"
+          git push -q origin "$branch"
+          {
+            echo "Weekly \`upstream verify --catalog\` over \`staging/repos.txt\`."
+            echo
+            if [ "$PACKS" = success ]; then
+              echo "Every pack skill still resolves to a licensed source."
+            else
+              echo "**Pack drift**: some pack skills no longer resolve to a licensed source. Fix \`packs/*.yaml\` before merging:"
+              echo
+              echo '```'
+              grep -E 'lists|points at' "$RUNNER_TEMP/packs.txt" | sed 's/^[[:space:]]*//' | head -40
+              echo '```'
+            fi
+            echo
+            echo "Pull requests opened with the workflow token do not start CI; close and reopen this one to run it."
+          } > "$RUNNER_TEMP/body.md"
+          gh pr create --base "${GITHUB_REF_NAME}" --head "$branch" --title "Refresh the upstream catalog" --body-file "$RUNNER_TEMP/body.md"

@@ -193,7 +193,7 @@ func TestProjectAgentStatus(t *testing.T) {
 	read := func(extra ...string) map[string]core.AgentStatus {
 		t.Helper()
 		var report core.AgentStatusReport
-		if rc := runJSON(t, &report, append([]string{"status", "-C", project, "--agents"}, extra...)...); rc != 0 || len(report.Agents) != 5 {
+		if rc := runJSON(t, &report, append([]string{"status", "-C", project, "--agents"}, extra...)...); rc != 0 || len(report.Agents) != 13 {
 			t.Fatalf("agent status: %d %+v", rc, report)
 		}
 		result := map[string]core.AgentStatus{}
