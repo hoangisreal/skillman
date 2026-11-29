@@ -6,6 +6,8 @@ import (
 	"os"
 	"strings"
 
+	"github.com/charmbracelet/x/term"
+
 	"github.com/hoangisreal/skillman/internal/core"
 )
 
@@ -17,11 +19,9 @@ type setupReport struct {
 	Error   string               `json:"error,omitempty"`
 }
 
-// stdinIsTerminal reports whether setup can ask before changing anything.
-var stdinIsTerminal = func() bool {
-	st, err := os.Stdin.Stat()
-	return err == nil && st.Mode()&os.ModeCharDevice != 0
-}
+// stdinIsTerminal reports whether setup can ask before changing anything. A
+// character-device check is not enough: /dev/null (CI, agents) is one too.
+var stdinIsTerminal = func() bool { return term.IsTerminal(os.Stdin.Fd()) }
 
 func cmdSetup(a *Args) int {
 	d, err := projectDir(a, true)
