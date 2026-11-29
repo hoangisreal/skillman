@@ -10,7 +10,28 @@ Skillman provides a CLI and terminal UI to find, install, and update agent skill
 
 ## Install
 
-For Linux, macOS, or Windows PowerShell, install **Go 1.26+** and **Git**, then run these commands.
+Skillman needs **Git** for imports and library history. The installers download the latest release for your system, check it against the release's `SHA256SUMS`, and stop on a mismatch.
+
+On Linux or macOS, the binary goes to `~/.local/bin` with the `skill-add` and `skill-search` shortcuts:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/hoangisreal/skillman/main/get.sh | sh
+skillman --version
+```
+
+In Windows PowerShell, the binary goes to `%LOCALAPPDATA%\Programs\skillman`:
+
+```powershell
+irm https://raw.githubusercontent.com/hoangisreal/skillman/main/get.ps1 | iex
+skillman --version
+```
+
+Set `SKILLMAN_VERSION=v0.2.0` to pin a release and `BIN_DIR` to choose the directory. The installers do not create a library; the [Quickstart](#quickstart) starts with `skillman init`.
+
+<details>
+<summary>Build with Go</summary>
+
+Install **Go 1.26+**, then run these commands.
 
 ```sh
 go install github.com/hoangisreal/skillman/cmd/skillman@main
@@ -18,6 +39,8 @@ skillman --version
 ```
 
 If your shell cannot find `skillman`, run `go env GOBIN GOPATH`. Add the `GOBIN` directory to your `PATH`. If `GOBIN` is blank, use the `bin` directory inside `GOPATH`.
+
+</details>
 
 <details>
 <summary>Install from a clone on Linux or macOS</summary>
@@ -33,13 +56,11 @@ The installer builds into `~/.local/bin`, adds the `skill-add` and `skill-search
 </details>
 
 <details>
-<summary>Use a prebuilt binary</summary>
+<summary>Download a release archive yourself</summary>
 
-Sign in to GitHub, open a successful run on `main`, and download `packages` from **Artifacts**. The bundle has archives for Linux, macOS, and Windows on `amd64` and `arm64`. [Portable packages runs](https://github.com/hoangisreal/skillman/actions/workflows/packages.yml?query=branch%3Amain)
+[Releases](https://github.com/hoangisreal/skillman/releases) have archives for Linux, macOS, and Windows on `amd64` and `arm64`, and a `SHA256SUMS` file. Compare the digest of your archive with `SHA256SUMS`. Use `sha256sum <archive>` on Linux, `shasum -a 256 <archive>` on macOS, or `Get-FileHash <archive> -Algorithm SHA256` in PowerShell.
 
-Unzip the bundle and compare the digest of your chosen archive with `SHA256SUMS`. Use `sha256sum <archive>` on Linux, `shasum -a 256 <archive>` on macOS, or `Get-FileHash <archive> -Algorithm SHA256` in PowerShell.
-
-Extract the verified archive, put the executable on your `PATH`, and run `skillman --version`. Keep Git available for imports and library history.
+Extract the verified archive, put the executable on your `PATH`, and run `skillman --version`.
 
 </details>
 
