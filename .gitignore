@@ -3,5 +3,6 @@
 .mcp.json
 .dev-lib/
 /skillman
+/bin/
 *.test
 *.out
