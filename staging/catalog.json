@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-29T17:36:39+0700",
+ "generated": "2026-11-30T22:55:14+0700",
  "repos": [
   {
    "repo": "vercel-labs/agent-skills",
@@ -2990,6 +2990,363 @@
    ]
   },
   {
+   "repo": "vercel/next.js",
+   "tier": "official",
+   "group": "core",
+   "status": "ok",
+   "commit": "d2fe7545ba72587473b9809c6485dfaedd9aa240",
+   "licenses": [
+    "license.md"
+   ],
+   "skills": [
+    {
+     "name": "next-bundle-optimizer",
+     "path": "skills/next-bundle-optimizer",
+     "lines": 107,
+     "description": "Audit and reduce Next.js browser initial-load work. Use for slow route startup, oversized client bundles, duplicate browser dependencies, or features that can wait for interaction.",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "next-cache-components-adoption",
+     "path": "skills/next-cache-components-adoption",
+     "lines": 251,
+     "description": "Turn on Cache Components in a Next.js app and resolve the blocking routes it surfaces. Use when the user wants to enable, adopt, or migrate to Cache Components, flip the `cacheComponents` flag, work through a flood of bl",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "next-cache-components-optimizer",
+     "path": "skills/next-cache-components-optimizer",
+     "lines": 433,
+     "description": "Optimize the meaningful UI available immediately from a Next.js route on an initial load (hard navigation) or named client-side navigation (soft navigation). Encode the goal as a failing @next/playwright instant() e2e an",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "next-dev-loop",
+     "path": "skills/next-dev-loop",
+     "lines": 215,
+     "description": "Verify Next.js runtime behavior after editing app code. Use this skill to confirm a change actually works in a running app — not just that it compiles or type-checks. Combines /_next/mcp (Next.js's view) with agent-brows",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "next-partial-prefetching-adoption",
+     "path": "skills/next-partial-prefetching-adoption",
+     "lines": 192,
+     "description": "Turn on Partial Prefetching in a Next.js app and work through the insights it surfaces. Use when the user wants to enable or adopt Partial Prefetching, flip the `partialPrefetching` flag, opt routes in with `export const",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "next-partial-prefetching-optimizer",
+     "path": "skills/next-partial-prefetching-optimizer",
+     "lines": 237,
+     "description": "Optimize what selected Next.js client navigations include before the click under Partial Prefetching. Use after Cache Components and Partial Prefetching are adopted when the user wants selected URL-specific UI to be inst",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    }
+   ]
+  },
+  {
+   "repo": "remotion-dev/skills",
+   "tier": "official",
+   "group": "core",
+   "status": "ok",
+   "commit": "10b5cd071dbddba63e0cf14f651a0dea529eae53",
+   "skills": [
+    {
+     "name": "remotion-best-practices",
+     "path": "skills/remotion-best-practices",
+     "lines": 126,
+     "description": "Router for all Remotion skills",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "remotion-captions",
+     "path": "skills/remotion-captions",
+     "lines": 43,
+     "description": "Transcribing, displaying and animating captions",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "remotion-create",
+     "path": "skills/remotion-create",
+     "lines": 75,
+     "description": "Create a new Remotion video",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "remotion-docs",
+     "path": "skills/remotion-docs",
+     "lines": 47,
+     "description": "Search Remotion documentation",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "remotion-elements",
+     "path": "skills/remotion-elements",
+     "lines": 100,
+     "description": "Installs Elements, reusable video components such as titles, backgrounds, charts and caption styles, into a Remotion project with `npx remotion elements use`. Registers Element libraries in Remotion Studio with `npx remo",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "remotion-interactivity",
+     "path": "skills/remotion-interactivity",
+     "lines": 342,
+     "description": "Structures Remotion markup so layers, timing and styles are editable in Remotion Studio. Use when writing a new composition or restructuring existing markup.",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "remotion-license",
+     "path": "skills/remotion-license",
+     "lines": 16,
+     "description": "Find Remotion license information, FAQs, terms, and where to buy a license.",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "remotion-maps",
+     "path": "skills/remotion-maps",
+     "lines": 37,
+     "description": "Remotion Map animation knowledge",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "remotion-markup",
+     "path": "skills/remotion-markup",
+     "lines": 331,
+     "description": "Content, animation and effects best practices",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "remotion-multimedia",
+     "path": "skills/remotion-multimedia",
+     "lines": 21,
+     "description": "Interacting with Mediabunny",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "remotion-render",
+     "path": "skills/remotion-render",
+     "lines": 85,
+     "description": "Export a Remotion video, still image, or editable OpenTimelineIO timeline",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "remotion-saas",
+     "path": "skills/remotion-saas",
+     "lines": 34,
+     "description": "Build an app with Remotion",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "remotion-studio",
+     "path": "skills/remotion-studio",
+     "lines": 33,
+     "description": "Preview a Remotion video",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "remotion-upgrade",
+     "path": "skills/remotion-upgrade",
+     "lines": 32,
+     "description": "Upgrade Remotion, and related packages",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    }
+   ]
+  },
+  {
+   "repo": "google-labs-code/stitch-skills",
+   "tier": "official",
+   "group": "core",
+   "status": "ok",
+   "commit": "39e9ba2941c68c8ec50c00543680137ff5bf2bea",
+   "licenses": [
+    "LICENSE"
+   ],
+   "skills": [
+    {
+     "name": "stitch::react-components",
+     "path": "plugins/stitch-build/skills/react-components",
+     "lines": 110,
+     "description": "Converts Stitch designs into modular Vite and React components, or syncs/updates existing React components to align with the latest Stitch designs, using system-level networking and AST-based validation.",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "stitch::react-native",
+     "path": "plugins/stitch-build/skills/react-native",
+     "lines": 173,
+     "description": "Convert Stitch HTML designs to React Native components, or syncs/updates existing native components to align with the latest Stitch designs, using StyleSheet.",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "react-vite-dashboard",
+     "path": "plugins/stitch-build/skills/react-vite-dashboard",
+     "lines": 88,
+     "description": "Convert Stitch designs into production React + Vite dashboards with TanStack Query, accessible tokens from DESIGN.md, and Web3-ready patterns (ethers/viem).",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "remotion",
+     "path": "plugins/stitch-build/skills/remotion",
+     "lines": 394,
+     "description": "Generate walkthrough videos from Stitch projects using Remotion with smooth transitions, zooming, and text overlays",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "shadcn-ui",
+     "path": "plugins/stitch-build/skills/shadcn-ui",
+     "lines": 327,
+     "description": "Expert guidance for integrating and building applications with shadcn/ui components, including component discovery, installation, customization, and best practices.",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "stitch::code-to-design",
+     "path": "plugins/stitch-design/skills/code-to-design",
+     "lines": 78,
+     "description": "Convert frontend code (Vite, React, Angular, Vue, etc.) to a Stitch Design by chaining static HTML extraction, design system extraction, and file upload. **ALWAYS** use this skill when the user's intent is to move existi",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "stitch::extract-design-md",
+     "path": "plugins/stitch-design/skills/extract-design-md",
+     "lines": 470,
+     "description": "Extract a comprehensive design system (DESIGN.md) directly from frontend source code — React, Vue, Svelte, Angular, plain HTML/CSS, or any web framework. Analyzes component files, stylesheets, Tailwind configs, theme def",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "stitch::extract-static-html",
+     "path": "plugins/stitch-design/skills/extract-static-html",
+     "lines": 246,
+     "description": "Extract self-contained static HTML from a built web application or React components by inlining CSS and images. Use this skill whenever you need to capture a specific UI state, share a static version of a page, or prepar",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "stitch::generate-design",
+     "path": "plugins/stitch-design/skills/generate-design",
+     "lines": 340,
+     "description": "Generate new screens from text prompts or images, edit existing screens with prompts and design system tokens, and generate design variants using Stitch MCP. Includes prompt enhancement pipeline, design mappings, profess",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "stitch::manage-design-system",
+     "path": "plugins/stitch-design/skills/manage-design-system",
+     "lines": 133,
+     "description": "Manage design systems in Stitch using MCP tools. Includes retrieval of assets, creating/updating design systems in Stitch, and applying them to screens.",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "stitch::upload-to-stitch",
+     "path": "plugins/stitch-design/skills/upload-to-stitch",
+     "lines": 103,
+     "description": "Upload local assets (images, mockups, extracted HTML, design markdown) to a Stitch project. ALWAYS use this skill when you need to upload visual assets, HTML pages, or design docs to Stitch, particularly when direct MCP ",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "design-md",
+     "path": "plugins/stitch-utilities/skills/design-md",
+     "lines": 173,
+     "description": "Analyze Stitch projects and synthesize a semantic design system into DESIGN.md files",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "enhance-prompt",
+     "path": "plugins/stitch-utilities/skills/enhance-prompt",
+     "lines": 205,
+     "description": "Transforms vague UI ideas into polished, Stitch-optimized prompts. Enhances specificity, adds UI/UX keywords, injects design system context, and structures output for better generation results.",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "site-md",
+     "path": "plugins/stitch-utilities/skills/site-md",
+     "lines": 70,
+     "description": "Analyze a project description or site requirements and synthesize a project constitution into SITE.md for the Stitch Build Loop",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "stitch-loop",
+     "path": "plugins/stitch-utilities/skills/stitch-loop",
+     "lines": 264,
+     "description": "Teaches agents to iteratively build websites using Stitch with an autonomous baton-passing loop pattern",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "taste-design",
+     "path": "plugins/stitch-utilities/skills/taste-design",
+     "lines": 192,
+     "description": "Semantic Design System Skill for Google Stitch. Generates agent-friendly DESIGN.md files that enforce premium, anti-generic UI standards — strict typography, calibrated color, asymmetric layouts, perpetual micro-motion, ",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    }
+   ]
+  },
+  {
    "repo": "mattpocock/skills",
    "tier": "community",
    "group": "core",
@@ -4939,6 +5296,27 @@
      "path": "skills/yapyak",
      "lines": 408,
      "description": "yapyak, an i18n compiler with a small runtime: t() with the source string as the key, ICU plurals and selects, rich text, format.* for numbers, dates and lists, locale switching and persistence, yapyak.config.ts, transla",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    }
+   ]
+  },
+  {
+   "repo": "currents-dev/playwright-best-practices-skill",
+   "tier": "community",
+   "group": "core",
+   "status": "ok",
+   "commit": "0b75b5835a87de1fdd202ba965f3bc5a27738fdf",
+   "licenses": [
+    "LICENSE.md"
+   ],
+   "skills": [
+    {
+     "name": "playwright-best-practices",
+     "path": "playwright-best-practices",
+     "lines": 304,
+     "description": "Use when writing Playwright tests, fixing flaky tests, debugging failures, implementing Page Object Model, configuring CI/CD, optimizing performance, mocking APIs, handling authentication or OAuth, testing accessibility ",
      "collides": false,
      "yaml_error": false,
      "has_hooks": false
@@ -11060,60 +11438,6 @@
      "path": "skills/confluent-skill-reviewer",
      "lines": 153,
      "description": "Review a Confluent agent skill in this repo against the Agent Skills spec (agentskills.io), Confluent conventions in CLAUDE.md, the PR template gates, and the evals-as-contract rule. Use this skill whenever the user asks",
-     "collides": false,
-     "yaml_error": false,
-     "has_hooks": false
-    },
-    {
-     "name": "Bad_Frontmatter",
-     "path": "skills/confluent-skill-reviewer/evals/mock-skills/bad-frontmatter",
-     "lines": 9,
-     "description": "Helps with stuff.",
-     "collides": false,
-     "yaml_error": false,
-     "has_hooks": false
-    },
-    {
-     "name": "good-skill",
-     "path": "skills/confluent-skill-reviewer/evals/mock-skills/good-skill",
-     "lines": 22,
-     "description": "Generate a Confluent Cloud topic creation script with idempotency checks. Use when the user asks to create a topic, provision topics, or write a `create-topics.sh` for Confluent Cloud. Do NOT trigger for self-managed Apa",
-     "collides": false,
-     "yaml_error": false,
-     "has_hooks": false
-    },
-    {
-     "name": "inlined-refs",
-     "path": "skills/confluent-skill-reviewer/evals/mock-skills/inlined-refs",
-     "lines": 43,
-     "description": "Generate a Kafka consumer group lag dashboard. Use when the user asks to monitor lag, build a dashboard for consumer lag, or wire up Prometheus exporters for Kafka. Do NOT trigger for producer metrics, broker JMX, or Str",
-     "collides": false,
-     "yaml_error": false,
-     "has_hooks": false
-    },
-    {
-     "name": "leaky-data",
-     "path": "skills/confluent-skill-reviewer/evals/mock-skills/leaky-data",
-     "lines": 36,
-     "description": "Enrich a customer-orders stream with loyalty tier using Flink SQL on Confluent Cloud. Use when the user wants to join an orders topic with a customers table and emit an enriched topic. Do NOT trigger for self-managed Kaf",
-     "collides": false,
-     "yaml_error": false,
-     "has_hooks": false
-    },
-    {
-     "name": "stale-expectations",
-     "path": "skills/confluent-skill-reviewer/evals/mock-skills/stale-expectations",
-     "lines": 21,
-     "description": "Generate a Schema Registry compatibility report for Avro schemas in a project. Use when the user asks to check Avro compatibility, validate schema evolution, or report breaking changes. Do NOT trigger for Protobuf, JSON ",
-     "collides": false,
-     "yaml_error": false,
-     "has_hooks": false
-    },
-    {
-     "name": "trigger-overlap",
-     "path": "skills/confluent-skill-reviewer/evals/mock-skills/trigger-overlap",
-     "lines": 17,
-     "description": "Build a Confluent Cloud topic provisioning script with retention and compaction. Use when the user asks to create a topic, write a `create-topics.sh`, set retention, set compaction policy, provision topics for Confluent ",
      "collides": false,
      "yaml_error": false,
      "has_hooks": false
@@ -21794,33 +22118,6 @@
      "has_hooks": false
     },
     {
-     "name": "eval-post-processing",
-     "path": "skills/tracelens-analysis-orchestrator/evals/skills/eval-post-processing",
-     "lines": 38,
-     "description": "",
-     "collides": false,
-     "yaml_error": false,
-     "has_hooks": false
-    },
-    {
-     "name": "quality-llm-eval",
-     "path": "skills/tracelens-analysis-orchestrator/evals/skills/quality-llm-eval",
-     "lines": 27,
-     "description": "",
-     "collides": false,
-     "yaml_error": false,
-     "has_hooks": false
-    },
-    {
-     "name": "workflow-llm-eval",
-     "path": "skills/tracelens-analysis-orchestrator/evals/skills/workflow-llm-eval",
-     "lines": 27,
-     "description": "",
-     "collides": false,
-     "yaml_error": false,
-     "has_hooks": false
-    },
-    {
      "name": "apu-memory-tuner",
      "path": "staging/apu-memory-tuner",
      "lines": 221,
@@ -22266,6 +22563,492 @@
      "path": "skills/simulate-fermionic-systems",
      "lines": 374,
      "description": "Guide for simulating fermionic systems (molecules, Hubbard/Anderson/impurity models, lattice fermions, any second-quantized Hamiltonian) on quantum computers with the qiskit-fermions package — building fermionic operator",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    }
+   ]
+  },
+  {
+   "repo": "clerk/skills",
+   "tier": "official",
+   "group": "ops",
+   "status": "ok",
+   "commit": "0a5a49e6fe3d57c34d307a17e0f711ccd63fb409",
+   "skills": [
+    {
+     "name": "clerk-android",
+     "path": "skills/clerk-android",
+     "lines": 195,
+     "description": "Implement Clerk authentication for native Android apps using Kotlin and Jetpack Compose with clerk-android source-guided patterns. Use for prebuilt AuthView/UserButton or custom API-driven auth flows. Do not use for Expo",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "clerk-astro-patterns",
+     "path": "skills/clerk-astro-patterns",
+     "lines": 125,
+     "description": "Astro patterns with Clerk — middleware, SSR pages, island components, API routes, static vs SSR rendering. Triggers on: astro clerk, clerk astro middleware, astro protected page, clerk island component, astro API route a",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "clerk-backend-api",
+     "path": "skills/clerk-backend-api",
+     "lines": 451,
+     "description": "Clerk Backend REST API explorer and executor. Browse tags, inspect endpoint schemas, and execute authenticated requests. Use when listing users, managing organizations, or calling any Clerk API endpoint.",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "clerk-billing",
+     "path": "skills/clerk-billing",
+     "lines": 409,
+     "description": "Clerk Billing for subscription management - render Clerk's PricingTable and in-app checkout drawer, configure subscription plans, seat-limit plans for B2B, feature entitlements with has(), and billing webhooks. Use for S",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "clerk-chrome-extension-patterns",
+     "path": "skills/clerk-chrome-extension-patterns",
+     "lines": 381,
+     "description": "Chrome Extension auth with @clerk/chrome-extension -- popup/sidepanel setup, syncHost for OAuth/SAML via web app, createClerkClient for service workers and headless extensions, stable CRX ID. Triggers on: Chrome extensio",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "clerk-cli",
+     "path": "skills/clerk-cli",
+     "lines": 241,
+     "description": "Operate the Clerk CLI (`clerk` binary) for authentication, user/org/session management, impersonation, local webhook testing, deploy verification, instance config, security audits, Application Logs, env keys, feature tog",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "clerk-custom-ui",
+     "path": "skills/clerk-custom-ui",
+     "lines": 176,
+     "description": "Custom authentication flows and component appearance - hooks (useSignIn, useSignUp), themes, colors, fonts, CSS. Use for custom sign-in/sign-up flows, appearance styling, visual customization, branding.",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "clerk-expo",
+     "path": "skills/clerk-expo",
+     "lines": 130,
+     "description": "Add Clerk authentication to Expo and React Native apps using @clerk/expo. Use for Expo setup, prebuilt native components (AuthView, UserButton), custom sign-in/sign-up flows (email, password, SMS/phone OTP, MFA), OAuth/S",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "clerk-migrate",
+     "path": "skills/clerk-migrate",
+     "lines": 217,
+     "description": "Migrate users into Clerk from another auth provider, or between Clerk instances, using the `clerk migrate` command family. Use when the user says \"migrate my users to Clerk\", \"import users from Auth0 / Supabase / Firebas",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "clerk-nextjs-patterns",
+     "path": "skills/clerk-nextjs-patterns",
+     "lines": 293,
+     "description": "Advanced Next.js patterns - middleware, Server Actions, caching with Clerk.",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "clerk-nuxt-patterns",
+     "path": "skills/clerk-nuxt-patterns",
+     "lines": 117,
+     "description": "Nuxt 3 auth patterns with @clerk/nuxt - middleware, composables, server API routes, SSR. Triggers on: Nuxt auth, useAuth composable, clerkMiddleware Nuxt, server API Clerk, Nuxt route protection.",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "clerk-orgs",
+     "path": "skills/clerk-orgs",
+     "lines": 434,
+     "description": "Clerk Organizations for B2B and multi-tenant apps - org switching, roles and permissions, verified domains, and enterprise SSO. Use for team workspaces, RBAC, org-scoped routing, member management. Also load this when a ",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "clerk-react-patterns",
+     "path": "skills/clerk-react-patterns",
+     "lines": 154,
+     "description": "React SPA auth patterns with @clerk/react for Vite/CRA - ClerkProvider setup, useAuth/useUser/useClerk hooks, React Router protected routes, custom sign-in flows. Triggers on: Vite Clerk setup, React Router auth, useAuth",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "clerk-react-router-patterns",
+     "path": "skills/clerk-react-router-patterns",
+     "lines": 207,
+     "description": "React Router v7/v8 patterns with Clerk — rootAuthLoader, getAuth in loaders, clerkMiddleware, protected routes, SSR user data, org switching. Triggers on: react-router auth, rootAuthLoader, getAuth loader, react-router p",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "clerk-setup",
+     "path": "skills/clerk-setup",
+     "lines": 263,
+     "description": "Set up Clerk authentication in any project with the Clerk plugin, the Clerk CLI, and official framework quickstarts. Use when adding Clerk, initializing Clerk, scaffolding a new app with Clerk, or migrating an existing a",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "clerk-swift",
+     "path": "skills/clerk-swift",
+     "lines": 146,
+     "description": "Implement Clerk authentication UI in native Swift apps on iOS and macOS with ClerkKitUI prebuilt views or custom ClerkKit flows. Set up Clerk first with the iOS setup prompt, which uses the Clerk CLI. Do not use for Expo",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "clerk-tanstack-patterns",
+     "path": "skills/clerk-tanstack-patterns",
+     "lines": 125,
+     "description": "TanStack React Start auth patterns with @clerk/tanstack-react-start - createServerFn, beforeLoad guards, loaders, Vite plugin, server middleware. Triggers on: TanStack auth, createServerFn clerk, beforeLoad protection, T",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "clerk-testing",
+     "path": "skills/clerk-testing",
+     "lines": 59,
+     "description": "E2E testing for Clerk apps. Use with Playwright or Cypress for auth flow tests.",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "clerk-vue-patterns",
+     "path": "skills/clerk-vue-patterns",
+     "lines": 112,
+     "description": "Vue 3 patterns with Clerk — composables (useAuth, useUser, useClerk, useOrganization), Vue Router guards, Pinia auth store integration. Triggers on: vue clerk, useAuth vue, clerk composables, vue router clerk guard, pini",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "clerk-webhooks",
+     "path": "skills/clerk-webhooks",
+     "lines": 332,
+     "description": "Clerk webhooks for real-time events and data syncing. Verify with verifyWebhook from the framework-specific package. Handle user, session, organization, billing, and payment events. Build event-driven features like datab",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "clerk",
+     "path": "skills/clerk",
+     "lines": 194,
+     "description": "Clerk authentication router. Use when user asks about Clerk CLI operations, adding authentication, setting up Clerk, custom sign-in flows, Swift or native iOS auth, native Android auth, Next.js patterns, React patterns, ",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    }
+   ]
+  },
+  {
+   "repo": "auth0/agent-skills",
+   "tier": "official",
+   "group": "ops",
+   "status": "ok",
+   "commit": "37c1c3864ff81313134dd2001bb3839acc0224db",
+   "licenses": [
+    "LICENSE"
+   ],
+   "skills": [
+    {
+     "name": "auth0",
+     "path": "plugins/auth0/skills/auth0",
+     "lines": 459,
+     "description": "Use when adding, fixing, or improving how an app authenticates users or protects an API, or when using or configuring any Auth0 feature — signing users in and out, sessions and tokens, guarding routes and endpoints, MFA,",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    }
+   ]
+  },
+  {
+   "repo": "stripe/ai",
+   "tier": "official",
+   "group": "ops",
+   "status": "ok",
+   "commit": "d4b19a989bf12bdbd4d42de1f9bfd3aec56fd9da",
+   "licenses": [
+    "LICENSE"
+   ],
+   "skills": [
+    {
+     "name": "connect-recommend",
+     "path": "providers/agent-plugins/plugin/skills/connect-recommend",
+     "lines": 361,
+     "description": "Use this skill when the user asks about Stripe Connect configuration, charge patterns, Dashboard access, or how to get started with Connect, is building a marketplace, platform, multi-vendor store, gig platform, or subsc",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "connect-required-verification-information",
+     "path": "providers/agent-plugins/plugin/skills/connect-required-verification-information",
+     "lines": 418,
+     "description": "Use this skill when the user asks what information a Stripe Connect connected account must provide for verification, onboarding, KYC, or account requirements; when they need to compare requirements between connected-acco",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "metronome",
+     "path": "providers/agent-plugins/plugin/skills/metronome",
+     "lines": 79,
+     "description": "Guides Metronome usage-based billing integration decisions — event ingestion (single and batch, idempotency, billable metrics), contract design (rate cards, overrides, dimensional pricing, products), invoicing lifecycle ",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "stripe-apps",
+     "path": "providers/agent-plugins/plugin/skills/stripe-apps",
+     "lines": 79,
+     "description": "Build, modify, or review Stripe Apps and extensions using the relevant documentation and reference guides. Use for custom Stripe Dashboard UI, stripe-app.yaml, @stripe/ui-extension-sdk, @stripe/extensibility-sdk, script ",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "stripe-best-practices",
+     "path": "providers/agent-plugins/plugin/skills/stripe-best-practices",
+     "lines": 80,
+     "description": "Guides Stripe integration decisions across development and test environment planning (separate sandboxes vs the shared test mode sandbox), API selection (Checkout Sessions vs PaymentIntents), Connect platform setup (Acco",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "stripe-bfcm-dashboard",
+     "path": "providers/agent-plugins/plugin/skills/stripe-bfcm-dashboard",
+     "lines": 76,
+     "description": "Builds a Black Friday and Cyber Monday (BFCM) season dashboard of payments, customers, and recurring revenue from the connected Stripe MCP account, as a hosted dashboard or artifact where the agent's tools support one, o",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "stripe-directory",
+     "path": "providers/agent-plugins/plugin/skills/stripe-directory",
+     "lines": 151,
+     "description": "Identifies external providers, merchants, nonprofits, platforms, APIs, and software services, and resolves the documented way to engage them — to pay, donate, subscribe, book, provision, or integrate with them. MUST be u",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "stripe-docs",
+     "path": "providers/agent-plugins/plugin/skills/stripe-docs",
+     "lines": 48,
+     "description": "Use when the user or agent needs to read, search, or look up Stripe documentation or API reference. Prefer this over curl or WebFetch for any docs.stripe.com content. Use to fetch gated documentation.",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "stripe-implementation-planner",
+     "path": "providers/agent-plugins/plugin/skills/stripe-implementation-planner",
+     "lines": 91,
+     "description": "Plans Stripe product selection and integration architecture for an initial Stripe setup or a material expansion of an existing setup. Use when the user needs personalized recommendations based on their business model, pa",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "stripe-pay",
+     "path": "providers/agent-plugins/plugin/skills/stripe-pay",
+     "lines": 66,
+     "description": "Helps users send funds to another Stripe business, transfer money to a Stripe Profile handle or network ID, or ask whether an agent can pay a Stripe business. Use Stripe Directory to find or verify a recipient when the u",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "stripe-projects",
+     "path": "providers/agent-plugins/plugin/skills/stripe-projects",
+     "lines": 177,
+     "description": "Use when the user wants to provision infrastructure or third-party services using Stripe Projects. Triggers: \"I need a database\", \"set up auth\", \"add caching\", \"give me a Postgres\", \"provision Redis\", \"I need hosting\", \"",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    }
+   ]
+  },
+  {
+   "repo": "netlify/context-and-tools",
+   "tier": "official",
+   "group": "ops",
+   "status": "ok",
+   "commit": "759b1c8d0745e2ef4cccc347bb487bdd75e3cf6f",
+   "licenses": [
+    "LICENSE"
+   ],
+   "skills": [
+    {
+     "name": "netlify-access-control",
+     "path": "agent-plugin/skills/netlify-access-control",
+     "lines": 155,
+     "description": "Picks the right Netlify site-protection layer and disambiguates the three unrelated \"auth\" concepts users conflate — app-user login (Netlify Identity), site-load gating (Password Protection / project visibility), and das",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "netlify-agent-runner",
+     "path": "agent-plugin/skills/netlify-agent-runner",
+     "lines": 161,
+     "description": "Run AI agent tasks remotely on Netlify using Claude, Codex, or Gemini. Use when the user wants to run an AI agent on their site, get a second opinion from another model, or delegate development tasks to run remotely agai",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "netlify-ai-gateway",
+     "path": "agent-plugin/skills/netlify-ai-gateway",
+     "lines": 272,
+     "description": "Use Netlify AI Gateway to call OpenAI, Anthropic Claude, Google Gemini, Meta, TypeSafe (Jev), or OpenRouter-hosted models (xAI/DeepSeek/Mistral/Qwen) from Netlify Functions or Edge Functions without managing provider acc",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "netlify-blobs",
+     "path": "agent-plugin/skills/netlify-blobs",
+     "lines": 265,
+     "description": "Store and retrieve unstructured objects, files, and cache-like state on Netlify with the @netlify/blobs module. Use when persisting user file uploads (images/documents), caching computed output from functions or Backgrou",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "netlify-caching",
+     "path": "agent-plugin/skills/netlify-caching",
+     "lines": 340,
+     "description": "Cache dynamic and static responses on Netlify's CDN from Functions, Edge Functions, Netlify Server, and proxies. Use when you add caching or cache-control headers to a function or server response, tune cache TTL or stale",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "netlify-config",
+     "path": "agent-plugin/skills/netlify-config",
+     "lines": 378,
+     "description": "Configure Netlify builds and routing via netlify.toml, _redirects, and _headers. Use when setting a build command or publish directory, validating netlify.toml against its JSON schema, adding redirects/rewrites/proxies o",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "netlify-database",
+     "path": "agent-plugin/skills/netlify-database",
+     "lines": 331,
+     "description": "Use this skill whenever a Netlify project needs a Postgres database. It covers Netlify Database setup, queries from Functions or Edge Functions, schema changes through migrations in netlify/database/migrations, Drizzle O",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "netlify-deploy",
+     "path": "agent-plugin/skills/netlify-deploy",
+     "lines": 207,
+     "description": "Create, configure, and manage Netlify deploys from code — reach for this when setting up Git continuous deployment, running netlify deploy or netlify deploy --prod from the CLI, writing netlify.toml deploy contexts, addi",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "netlify-edge-functions",
+     "path": "agent-plugin/skills/netlify-edge-functions",
+     "lines": 370,
+     "description": "Write, route, cache, and debug Netlify Edge Functions, the Deno-based TypeScript or JavaScript handlers in netlify/edge-functions that run at the network edge in front of static files and serverless functions. Activate t",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "netlify-forms",
+     "path": "agent-plugin/skills/netlify-forms",
+     "lines": 287,
+     "description": "Use this skill whenever a developer wants to add a contact form, signup form, file upload form, or any HTML form to a Netlify site without a backend, or asks why form submissions are missing, going to spam, or returning ",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "netlify-frameworks",
+     "path": "agent-plugin/skills/netlify-frameworks",
+     "lines": 255,
+     "description": "Deploy and configure web frameworks on Netlify — build settings and SSR/edge adapters plus local platform emulation and env vars. Use when setting up or fixing a framework deploy (Next.js / Astro / Nuxt / SvelteKit / Rem",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "netlify-functions",
+     "path": "agent-plugin/skills/netlify-functions",
+     "lines": 392,
+     "description": "Write, configure, and deploy Netlify serverless functions in TypeScript, JavaScript, or Go. Use this when adding an API endpoint or backend route, adding a contact form handler, wiring auth or Identity signup/login hooks",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "netlify-identity",
+     "path": "agent-plugin/skills/netlify-identity",
+     "lines": 298,
+     "description": "Add user authentication to a Netlify site with @netlify/identity, covering signup/login/logout, Google/GitHub/GitLab/Bitbucket OAuth, server-side getUser() checks, role-based access control, and Identity event functions.",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "netlify-image-cdn",
+     "path": "agent-plugin/skills/netlify-image-cdn",
+     "lines": 197,
+     "description": "Transform, resize, crop, and convert images on demand through Netlify Image CDN at the /.netlify/images endpoint. Use this skill whenever someone asks to optimize images, generate thumbnails or responsive sizes, serve We",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "netlify-mcp-servers",
+     "path": "agent-plugin/skills/netlify-mcp-servers",
+     "lines": 210,
+     "description": "Build, deploy, and secure Model Context Protocol (MCP) servers on Netlify. Use whenever the task involves creating an MCP server, exposing an app or API to AI agents as MCP tools, letting Claude / Cursor / Claude Code ca",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "netlify-server",
+     "path": "agent-plugin/skills/netlify-server",
+     "lines": 365,
+     "description": "Build and deploy a long-lived Node.js backend on Netlify Server (Early Access) from netlify/server/index.ts. Use this skill whenever someone wants to run an Express, Fastify, Hono or Koa app on Netlify as it is, add a ba",
      "collides": false,
      "yaml_error": false,
      "has_hooks": false

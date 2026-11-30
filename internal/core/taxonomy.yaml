@@ -21,7 +21,7 @@ domains:
         match: '\b(vue|vuex|nuxt|pinia|vitepress|vue router|vueuse)\b'
       - id: react
         title: React / Next.js
-        packs: [web-react]
+        packs: [web-react, nextjs]
         match: '\b(react|next\.?js|jsx|shadcn|remix|react router|tanstack|zustand|redux)\b'
         not: '\breact[ -]native\b'
       - id: svelte
@@ -213,6 +213,7 @@ domains:
         match: '\b(security|owasp|vulnerabilit\w*|xss|csrf|sql injection|sast|semgrep|codeql|secure coding|hardening)\b'
       - id: auth
         title: Auth / identity
+        packs: [auth]
         match: '\b(authentication|authorization|oauth\w*|oidc|jwt|sso|passkeys?|better-auth|clerk|auth0)\b'
       - id: supply-chain
         title: Secrets / supply chain
@@ -220,6 +221,14 @@ domains:
       - id: offensive
         title: Fuzzing / RE / audits
         match: '\b(fuzz\w*|reverse engineer\w*|exploit\w*|ctf|binary analysis|malware|variant analysis|pentest\w*|threat model\w*)\b'
+
+  - id: commerce
+    title: Payments & commerce
+    stacks:
+      - id: payments
+        title: Payments / billing
+        packs: [payments]
+        match: '\b(stripe|payments?|billing|invoic(e|es|ing)|paypal|adyen|braintree|paddle)\b'
 
   - id: languages
     title: Languages & systems

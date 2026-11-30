@@ -1,0 +1,5 @@
+name: auth
+description: Authentication / identity (Auth0) and auth hardening
+skills:
+- auth0
+- security-and-hardening

@@ -23,7 +23,7 @@ skillman/                          this repository (MIT, tooling only)
 │   └── tui/                       Bubble Tea v2 UI: 8 tabs, virtualized tables, Markdown preview, modals
 ├── assets.go                      embeds packs/, staging/repos.txt and skills/skillman for `skillman init`
 ├── skills/skillman/               a skill that teaches agents to use skillman
-├── packs/                         35 starter packs
+├── packs/                         38 starter packs
 ├── staging/repos.txt              curated upstream list: tier, group, owner/repo, subpath hint
 ├── contrib/systemd/               optional weekly update timer
 ├── install.sh                     go build + links + init + agent-setup

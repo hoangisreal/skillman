@@ -19,18 +19,18 @@ skills: []
 
 ## Starter packs
 
-The repository ships 35 stack packs in `packs/`, and `install.sh` copies any you do not have yet. A few examples:
+The repository ships 38 stack packs in `packs/`, and `install.sh` copies any you do not have yet. A few examples:
 
 | Pack | For |
 |---|---|
 | `@core` | Baseline workflow for any project: TDD, debugging, verification, PR review. Keep it small, it loads in every session |
-| `@web-vue` · `@web-react` · `@web-svelte` · `@web-quality` · `@docs-site` | Frontend |
+| `@web-vue` · `@web-react` · `@nextjs` · `@web-svelte` · `@web-quality` · `@docs-site` | Frontend |
 | `@mobile-rn` · `@flutter` · `@qt` | Mobile and desktop |
 | `@python` · `@data-science` · `@ml-train` · `@ml-tracking` · `@ml-serve` · `@ml-project` · `@vision` · `@llm-apps` | Python, data and AI |
 | `@node-backend` · `@jvm` · `@dotnet` · `@data-eng` | Backends and pipelines |
 | `@postgres` · `@nosql` | Databases |
 | `@docker` · `@iac` · `@k8s-gitops` · `@cloudflare` · `@ci-github` | Infrastructure |
-| `@security` · `@research-writing` · `@office-docs` · `@skill-authoring` · `@web3` | Cross-cutting |
+| `@security` · `@auth` · `@payments` · `@research-writing` · `@office-docs` · `@skill-authoring` · `@web3` | Cross-cutting |
 | `@fullstack-vue` · `@fullstack-react` | Composites built only from `extends` |
 
 `skillman pack list` prints them all with their sizes. Starter packs only list skills that the curated
