@@ -193,6 +193,7 @@ func DiscoverImport(source, pin string) (ImportSource, error) {
 			abbrev = pin
 		}
 	}
+	dir = strings.Trim(dir, "/")
 	r.Subpath = dir
 	if r.Subpath == "" {
 		r.Subpath = "."
@@ -223,10 +224,7 @@ func DiscoverImport(source, pin string) (ImportSource, error) {
 			continue
 		}
 		folder := path.Dir(file)
-		if dir != "" && folder != dir {
-			continue
-		}
-		if dir == "" && hasIgnoredPart(folder, skipParts) {
+		if !underImportDir(folder, dir) {
 			continue
 		}
 		blob := Git([]string{"cat-file", "blob", r.Commit + ":" + file}, clone, 30)
@@ -247,10 +245,30 @@ func DiscoverImport(source, pin string) (ImportSource, error) {
 		}
 		r.Skills = append(r.Skills, ImportSkill{name, folder, collapseWS(getStr(fm, "description"))})
 	}
+	// A skill's own directory selects that skill, not the skills nested in it.
+	for _, s := range r.Skills {
+		if s.Path == dir {
+			r.Skills = []ImportSkill{s}
+			break
+		}
+	}
 	if len(r.Skills) == 0 {
 		return r, errf("no skills found at %s:%s", repo, r.Subpath)
 	}
 	return r, nil
+}
+
+// underImportDir reports whether a skill folder belongs to an import rooted at
+// dir: the folder itself, or one below it that is not test, eval or sample data.
+func underImportDir(folder, dir string) bool {
+	if dir == "" {
+		return !skipSkillFolder(folder)
+	}
+	if folder == dir {
+		return true
+	}
+	rest, ok := strings.CutPrefix(folder, dir+"/")
+	return ok && !skipSkillFolder(rest)
 }
 
 // resolveAbbrev expands an abbreviated commit. Servers fetch only full SHAs, so
