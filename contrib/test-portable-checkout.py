@@ -1,8 +1,8 @@
 """Pass a real Git checkout between the native Windows and Unix CI jobs."""
 import os
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 phase = sys.argv[1]
 work = Path(os.environ["RUNNER_TEMP"])
