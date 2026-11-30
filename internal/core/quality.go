@@ -111,8 +111,11 @@ func SkillQuality(d, name string) QualityReport {
 			if u, err := url.PathUnescape(target); err == nil {
 				target = u
 			}
+			// A lexical check: insideDir resolves d's symlinks, and p is not
+			// resolved (macOS temp dirs live under the /var -> /private/var link).
 			p := filepath.Join(d, filepath.FromSlash(target))
-			if !insideDir(p, d) || Exists(p) {
+			rel, err := filepath.Rel(d, p)
+			if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || Exists(p) {
 				continue
 			}
 			if broken++; broken <= 2 {
