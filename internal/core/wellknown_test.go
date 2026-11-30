@@ -7,6 +7,7 @@ import (
 	"compress/gzip"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"testing"
@@ -89,7 +90,8 @@ func TestUnpackArchive(t *testing.T) {
 	if strings.Join(dropped, ",") != "escape" || Lexists(filepath.Join(d, "escape")) {
 		t.Errorf("symlink not dropped: %v", dropped)
 	}
-	if st, err := os.Stat(filepath.Join(d, "scripts", "run.sh")); err != nil || st.Mode()&0o111 == 0 {
+	// Windows has no executable bit to keep.
+	if st, err := os.Stat(filepath.Join(d, "scripts", "run.sh")); err != nil || (runtime.GOOS != "windows" && st.Mode()&0o111 == 0) {
 		t.Errorf("executable bit lost: %v", err)
 	}
 	if !IsFile(filepath.Join(d, "references", "a.md")) || !IsFile(filepath.Join(d, "SKILL.md")) {
