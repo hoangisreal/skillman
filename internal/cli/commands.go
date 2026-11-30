@@ -87,6 +87,10 @@ func init() {
 			"by a shell or saved then run, credential reads, writes to global agent config, registry overrides, hidden Unicode, "+
 			"HTML-comment instructions, image exfiltration, env exfiltration, hidden files, compiled code, symlinks, executables. --format sarif feeds GitHub code scanning; --max-tokens fails when descriptions exceed N.",
 		"C= fail-on= max-tokens= format= library q json", cmdAudit)
+	reg("lint", "[dir|skill-dir] [-C dir] [--library] [--min-score N] [-q] [--json]",
+		"Static quality score (0-100) of each skill: a description that says when to use it, length limits, body size, "+
+			"broken links. Also lists skills whose descriptions would trigger on the same requests. --min-score fails below N.",
+		"C= min-score= library q json", cmdLint)
 	reg("diff", "<skill> [-C dir]", "Compare library and project copies. For project-only skills, check the recorded manifest hash.", "C=", cmdDiff)
 	reg("update", "[skills…] [-C dir] [--force] [--dry-run] [--json]",
 		"Refresh outdated project copies from the library. Use --dry-run to preview and --force to allow replacing local edits.", "C= force dry-run json", cmdUpdate)

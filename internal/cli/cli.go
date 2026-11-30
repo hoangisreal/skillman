@@ -402,7 +402,7 @@ var helpGroups = []struct {
 }{
 	{"Getting started", []string{"setup", "add", "recommend", "search", "info", "browse", "tui"}},
 	{"Project", []string{"status", "update", "remove", "diff", "pin", "unpin", "adopt", "new", "suggest", "trust", "agents-md", "repair-links", "export", "projects", "update-projects"}},
-	{"CI and security", []string{"audit", "verify", "doctor"}},
+	{"CI and security", []string{"audit", "lint", "verify", "doctor"}},
 	{"Library and upstream", []string{"import", "import-lock", "library", "upstream", "pack", "bootstrap", "trash", "taxonomy", "init", "agent-setup", "version"}},
 }
 

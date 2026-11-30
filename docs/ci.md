@@ -48,6 +48,25 @@ Every text file in each skill folder is scanned, not only `SKILL.md`; findings c
 
 `--format sarif` writes SARIF 2.1.0 for GitHub code scanning; `--format json` (or `--json`) lists `findings` per skill.
 
+## Quality: `lint`
+
+`skillman lint [dir | -C dir | --library]` scores each skill from 0 to 100 without running a model. An agent sees only
+the name and description until it loads a skill, so most points depend on the description:
+
+| Check | Deduction |
+|---|---|
+| `invalid` | 40 per validation error (frontmatter, name) |
+| `description-short` | 25 under 40 characters, 10 under 80 |
+| `description-long` | 20 over 1024 characters |
+| `no-trigger` | 15 when the description never says when to use the skill ("Use when …") |
+| `first-person` | 5 for "I can …" or "We will …" |
+| `body-empty`, `body-long` | 15 for almost no instructions, 10 for a body over 500 lines |
+| `broken-link` | 10 per relative link to a file the skill does not ship (at most 2) |
+
+It also lists **trigger overlap**: pairs whose descriptions share at least 45% of their words, so the agent may load
+either one for the same request. Unlike `library duplicates`, siblings from one source count here, because they
+compete inside one project. `--min-score N` exits 1 when a skill scores below N.
+
 ## GitHub Actions
 
 The action in this repository installs a release, runs `audit` (and `verify` when the repository has a Skillman
