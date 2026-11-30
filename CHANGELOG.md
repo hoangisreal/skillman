@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.5.0 — 2026-11-30
+
+### Added
+- Skills from websites: `skillman import https://developers.cloudflare.com` and `add https://site --skill NAME` read
+  the site's `/.well-known/agent-skills/index.json` ([agent skills discovery RFC
+  v0.2.0](https://github.com/cloudflare/agent-skills-discovery-rfc)). Each artifact, a `SKILL.md` or a `.tar.gz`/`.zip`
+  of the skill folder, must match its `sha256:` digest before it is unpacked. Archives with `..` or absolute paths
+  are refused, links are dropped, size and file counts are capped, URLs and redirects must stay on HTTPS, and the
+  usual audit gate applies. `SOURCE.json` records the index, URL and digest; `trust --add <host>` allows a site.
+  A dry run's `apply_args` pin each skill with `--digest name=sha256:…`, so replaying a reviewed plan is refused
+  when the site has since published a different artifact.
+- `skillman lint` scores each skill from 0 to 100 without a model: whether the description says when to use the
+  skill, its length, first-person wording, an empty or over-long body, and broken relative links. It also lists
+  pairs whose descriptions share at least 45% of their words, so the agent may load either for the same request.
+  `--min-score N` fails CI below N.
+- Audit checks for payloads that avoid a visible `curl | sh`: a download saved with `-o` and then run or made
+  executable (`download-then-run`), writes to global agent instructions, settings or hooks such as
+  `~/.claude/CLAUDE.md` (`agent-config-write`), persistent npm, pnpm, Yarn or pip registry overrides
+  (`registry-override`), files in dot directories and dotfiles that are scripts or tool config (`hidden-file`), and
+  bytecode, native binaries or package archives (`compiled-file`). On a 714-skill library they flagged 6 skills,
+  each a real download-and-run, registry change or opaque archive.
+- Eight official repositories in `repos.txt` and the shipped catalog (112 repos, 3671 skills): vercel/next.js,
+  remotion-dev/skills, google-labs-code/stitch-skills, currents-dev/playwright-best-practices-skill, clerk/skills,
+  auth0/agent-skills, stripe/ai and netlify/context-and-tools.
+- Packs `@nextjs` (the six official Next.js skills), `@auth` and `@payments` (Stripe), suggested from `next`, Auth0 or
+  NextAuth, and Stripe dependencies in `package.json`, Python requirements, `Gemfile` or `go.mod`. Payments has its
+  own taxonomy domain, so a Stripe skill is not ranked down as another backend technology.
+
+### Fixed
+- Discovery imported the mock skills that eval suites ship (`evals/mock-skills/*`, `testdata`, `__fixtures__`,
+  `benchmarks`): five Confluent mocks and three AMD eval skills reached libraries. Those folders are now skipped, and
+  the shipped catalog no longer lists them.
+- `import owner/repo@ref/<dir>` found no skills unless `<dir>` was itself a skill: every skill below `<dir>` is now
+  listed, while a skill's own directory still selects only that skill.
+
 ## 0.4.0 — 2026-11-29
 
 ### Added

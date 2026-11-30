@@ -28,7 +28,7 @@ inputs:
     default: "true"
   version:
     description: "Skillman release to install. Default: this action's tag when it is a release tag, else the release this action version ships with."
-    default: v0.4.0 # bumped with every release, so a commit pin installs a fixed release
+    default: v0.5.0 # bumped with every release, so a commit pin installs a fixed release
   skillman:
     description: Path to a skillman binary to use instead of downloading a release.
     default: ""
@@ -61,7 +61,7 @@ runs:
           version="$ACTION_REF" # uses: hoangisreal/skillman@vX.Y.Z installs that release
         fi
         if [ -z "$version" ]; then
-          echo "::error::set the version input (a release tag such as v0.4.0)"; exit 1
+          echo "::error::set the version input (a release tag such as v0.5.0)"; exit 1
         fi
         bin="$RUNNER_TEMP/skillman-bin"
         SKILLMAN_VERSION="$version" BIN_DIR="$bin" sh "$GITHUB_ACTION_PATH/get.sh" > /dev/null

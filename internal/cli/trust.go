@@ -31,6 +31,11 @@ func cmdTrust(a *Args) int {
 			if !slices.ContainsFunc(p.GithubRepos, func(x string) bool { return strings.EqualFold(x, repo) }) {
 				p.GithubRepos = append(p.GithubRepos, repo)
 			}
+		case core.IsSiteHost(v): // a website that publishes skills at /.well-known/agent-skills/
+			v = strings.ToLower(v)
+			if !slices.ContainsFunc(p.GithubOrgs, func(x string) bool { return strings.EqualFold(x, v) }) {
+				p.GithubOrgs = append(p.GithubOrgs, v)
+			}
 		case validOwner(v):
 			if !slices.ContainsFunc(p.GithubOrgs, func(x string) bool { return strings.EqualFold(x, v) }) {
 				p.GithubOrgs = append(p.GithubOrgs, v)

@@ -118,6 +118,11 @@ skillman add vuejs-ai/skills --skill vue-testing-best-practices
 HTTPS repositories on other hosts work the same way: `https://gitlab.com/group/project`, a GitLab
 `/-/tree/<ref>/<dir>` URL, or GitHub Enterprise; private ones use Git's credential helper.
 
+Sites that publish skills at `/.well-known/agent-skills/` ([discovery RFC v0.2.0](https://github.com/cloudflare/agent-skills-discovery-rfc))
+work too: `skillman import https://developers.cloudflare.com --list`, then `skillman add https://developers.cloudflare.com --skill wrangler`.
+Each artifact is checked against the index's SHA-256 digest before it is unpacked, archives may not escape the skill
+folder, and the same audit applies. Allow such a site in a project with `skillman trust --add developers.cloudflare.com`.
+
 Skills in your library install by name: `skillman add tdd`, or a whole pack with `skillman add @core`.
 `skillman search "vue testing"` and `skillman info tdd --body` inspect them first.
 

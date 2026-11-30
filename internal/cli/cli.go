@@ -17,7 +17,7 @@ import (
 )
 
 // Version is set by the build (-ldflags "-X .../cli.Version=...").
-var Version = "0.4.0"
+var Version = "0.5.0"
 
 // versionString adds the Git revision of the build, so two builds of the
 // same release can be told apart (doctor --self compares them).
