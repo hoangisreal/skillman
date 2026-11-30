@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-29T17:36:39+0700",
+ "generated": "2026-11-30T15:20:55+0000",
  "repos": [
   {
    "repo": "vercel-labs/agent-skills",
@@ -303,7 +303,7 @@
    "tier": "official",
    "group": "core",
    "status": "ok",
-   "commit": "dc5f4d5616ab5a28ded12fd7101a4d49bd59a820",
+   "commit": "0083b63cac8b784c3fe163785b481c4734edbe26",
    "licenses": [
     "LICENSE"
    ],
@@ -324,7 +324,7 @@
    "tier": "official",
    "group": "core",
    "status": "ok",
-   "commit": "a273ceb823340c260b796ef49113b399430472a9",
+   "commit": "9eaf7c5a06c28df63e70268ea9c9363c20a7ca04",
    "licenses": [
     "LICENSE"
    ],
@@ -2539,7 +2539,7 @@
    "tier": "official",
    "group": "core",
    "status": "ok",
-   "commit": "0e5b2e621a9ee4cf6a604bbe6c5c0d5b70561eb4",
+   "commit": "c1ead5c92572ce6e95dc7bb3221feaf2b3aa59a7",
    "licenses": [
     "LICENSE.md"
    ],
@@ -2686,7 +2686,7 @@
    "tier": "official",
    "group": "core",
    "status": "ok",
-   "commit": "7b70eb11fa402e6edb3ee1b1ed05c92ae5927bd0",
+   "commit": "eb50ead145bb1c7055d2c8d5e31e8538808c0cec",
    "licenses": [
     "LICENSE.md"
    ],
@@ -2707,7 +2707,7 @@
    "tier": "official",
    "group": "core",
    "status": "ok",
-   "commit": "8d0129fdc96a1b80d999a6682e48fc11e137dc09",
+   "commit": "2242854d8a4de5538d53dda1e16ea37461a17b75",
    "licenses": [
     "LICENSE"
    ],
@@ -2751,7 +2751,7 @@
     {
      "name": "apollo-kotlin",
      "path": "skills/apollo-kotlin",
-     "lines": 48,
+     "lines": 50,
      "description": "Guide for building applications with Apollo Kotlin, the GraphQL client library for Android and Kotlin. Use this skill when: (1) setting up Apollo Kotlin in a Gradle project for Android, Kotlin/JVM, or KMP, (2) configurin",
      "collides": false,
      "yaml_error": false,
@@ -2994,7 +2994,7 @@
    "tier": "community",
    "group": "core",
    "status": "ok",
-   "commit": "bbadaa631c37af594e5a05c9cefacd9956136b18",
+   "commit": "adadb05629fd2a12717e1db6b4aa698116b6c3c9",
    "licenses": [
     "LICENSE"
    ],
@@ -3202,6 +3202,15 @@
      "path": "skills/in-progress/loop-me",
      "lines": 33,
      "description": "Grill me about specs for the workflows I want to build, within this workspace.",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
+     "name": "perfect-docs",
+     "path": "skills/in-progress/perfect-docs",
+     "lines": 67,
+     "description": "The target state for a library's documentation site: quick starts, Learn, Guides and Reference, one home per fact, concepts taught in learning-graph order, every code example checked against the source, every export cove",
      "collides": false,
      "yaml_error": false,
      "has_hooks": false
@@ -5827,7 +5836,7 @@
    "tier": "official",
    "group": "data",
    "status": "ok",
-   "commit": "ebd8207310fcfa795a39310f4d905174b4dc4df0",
+   "commit": "1611c064bb5274ca52ea608401a89452bdb3ab13",
    "licenses": [
     "LICENSE"
    ],
@@ -5970,7 +5979,7 @@
     {
      "name": "qdrant-multitenancy",
      "path": "skills/qdrant-multitenancy",
-     "lines": 60,
+     "lines": 63,
      "description": "Guides tenant isolation architecture in Qdrant for multi-tenant or multi-user applications. Use when someone asks 'how to isolate customer data', 'how to build multi-tenant search/RAG', 'how many collections should I cre",
      "collides": false,
      "yaml_error": false,
@@ -6202,7 +6211,7 @@
    "tier": "official",
    "group": "data",
    "status": "ok",
-   "commit": "9523098943dacd9d275d5ef2c91359a73b4abf35",
+   "commit": "bef46a6ac15ff48e2157ff1b035f330d437f6bd0",
    "licenses": [
     "LICENSE"
    ],
@@ -8620,7 +8629,7 @@
    "tier": "official",
    "group": "data",
    "status": "ok",
-   "commit": "f17757a709f51d4b6e12aaf80ee3d0db7ca6799c",
+   "commit": "0580c6855c5f2d86f916b147f1bb0d7eb1cb15f2",
    "licenses": [
     "LICENSE"
    ],
@@ -11740,7 +11749,7 @@
    "tier": "official",
    "group": "data",
    "status": "ok",
-   "commit": "9772aed3e7d2cfcaf069f59b0cfa2ebd2af52897",
+   "commit": "806ebb655075d34e4aedb57a13d99503fd07d6b2",
    "licenses": [
     "LICENSE"
    ],
@@ -15729,7 +15738,7 @@
    "tier": "official",
    "group": "ops",
    "status": "ok",
-   "commit": "de63a5c968f10bf5c03870bb3cceda7959c3fc19",
+   "commit": "d671a8511d35433d8c4906d0f0bbfd67c786374c",
    "licenses": [
     "LICENSE-APACHE",
     "LICENSE-CC-BY-4.0"
@@ -21887,7 +21896,7 @@
    "tier": "official",
    "group": "ops",
    "status": "ok",
-   "commit": "de268d8545f6f67c8a10efac698b1dcf5dfe80df",
+   "commit": "e9f9182de907955e46366e3841533bc169df8637",
    "licenses": [
     "LICENSE"
    ],
@@ -22277,7 +22286,7 @@
    "tier": "cherry",
    "group": "ops",
    "status": "ok",
-   "commit": "f2e883f30550262efce371c9b7ce5dd700ab4426",
+   "commit": "a6ce2998a36492ba2b4593711aca553acab5308c",
    "licenses": [
     "LICENSE"
    ],
@@ -22753,7 +22762,7 @@
     {
      "name": "assuredworkloads-environment-assessor",
      "path": "skills/cloud/assuredworkloads-environment-assessor",
-     "lines": 458,
+     "lines": 464,
      "description": "Discover Google Cloud resource telemetry and effective Org Policies, evaluate brownfield workloads against sovereign data boundary and compliance standards (EU Data Boundary with Support, FedRAMP Moderate/High, DoD IL4/I",
      "collides": false,
      "yaml_error": false,
@@ -23023,7 +23032,7 @@
     {
      "name": "cloud-operator-admin-setup",
      "path": "skills/cloud/cloud-operator-admin-setup",
-     "lines": 321,
+     "lines": 342,
      "description": "Sets up and manages the Cloud Operator Agent (\"Gemini for Google Cloud operations\" in the console) for a Google Cloud organization: turning it on or off, its organization-wide settings, and user access. Use when an organ",
      "collides": false,
      "yaml_error": false,
@@ -23032,7 +23041,7 @@
     {
      "name": "cloud-operator-setup",
      "path": "skills/cloud/cloud-operator-setup",
-     "lines": 256,
+     "lines": 266,
      "description": "Sets up the user's personal operator agent in a Google Cloud organization via the `autocloud` MCP server: finds the organization, checks or creates the agent, saves the organization (and the project, if any), and offers ",
      "collides": false,
      "yaml_error": false,
@@ -24200,6 +24209,15 @@
      "has_hooks": false
     },
     {
+     "name": "secops-logging-best-practices",
+     "path": "skills/cloud/secops-logging-best-practices",
+     "lines": 151,
+     "description": "Configures and audits practitioner event logging and priority SIEM ingestion baselines for Google SecOps (DoD/NSA/CISA Priority Logs, NSA DoW OT Zero Trust CSI_HARDENING_OT_WITH_ZT, Joint CSI 2024, CSA 250204 Network App",
+     "collides": false,
+     "yaml_error": false,
+     "has_hooks": false
+    },
+    {
      "name": "secops-triage",
      "path": "skills/cloud/secops-triage",
      "lines": 286,
@@ -24660,7 +24678,7 @@
    "tier": "cherry",
    "group": "ops",
    "status": "ok",
-   "commit": "75bc18083908882369791b98b2ae9a855cc5e4b0",
+   "commit": "a8eea0d04773bbcbcf4ca5376ff1026e5f625b7e",
    "licenses": [
     "LICENSE"
    ],
@@ -24749,7 +24767,7 @@
     {
      "name": "aws-transform",
      "path": "plugins/aws-transform/skills/aws-transform",
-     "lines": 400,
+     "lines": 412,
      "description": "Migrate, modernize, and upgrade codebases to AWS. Run analysis on repos for tech debt, security vulnerabilities, and modernization opportunities. Transforms .NET Framework to .NET 8/10, mainframe COBOL to Java, VMware VM",
      "collides": false,
      "yaml_error": false,
@@ -29824,7 +29842,7 @@
    "tier": "cherry",
    "group": "ops",
    "status": "ok",
-   "commit": "c21d13b3cc2894680229ba9959a53281acb9200e",
+   "commit": "4c84072e38c381581b8217a314211d24cc20a4d3",
    "licenses": [
     "LICENSE.md"
    ],
