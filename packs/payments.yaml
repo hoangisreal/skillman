@@ -1,0 +1,6 @@
+name: payments
+description: Stripe payments, billing and integration planning
+skills:
+- stripe-best-practices
+- stripe-docs
+- stripe-implementation-planner

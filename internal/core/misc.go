@@ -116,6 +116,9 @@ var SuggestRules = []SuggestRule{
 	{"web-vue", []string{"package.json"}, rx(`"(vue|nuxt|@nuxt/[^"]+|pinia|vitepress)"\s*:`)},
 	{"web-react", []string{"package.json"}, rx(`"(react|next|react-dom)"\s*:`)},
 	{"web-svelte", []string{"package.json"}, rx(`"(svelte|@sveltejs/kit)"\s*:`)},
+	{"nextjs", []string{"package.json"}, rx(`"next"\s*:`)},
+	{"auth", []string{"package.json", "pyproject.toml", "requirements*.txt"}, rx(`"(@auth0/[^"]+|next-auth|@auth/core|auth0)"\s*:|(?m)^\s*"?auth0(-python)?\b`)},
+	{"payments", []string{"package.json", "pyproject.toml", "requirements*.txt", "Gemfile", "go.mod"}, rx(`"(stripe|@stripe/[^"]+)"\s*:|(?m)^\s*"?stripe\b|gem ["']stripe["']|github\.com/stripe/stripe-go`)},
 	{"mobile-rn", []string{"package.json", "app.json"}, rx(`"(expo|react-native)"`)},
 	{"node-backend", []string{"package.json"}, rx(`"(@nestjs/core|hono|express|fastify|prisma|@prisma/client|@apollo/server|graphql)"\s*:`)},
 	{"cloudflare", []string{"wrangler.toml", "wrangler.json", "wrangler.jsonc"}, nil},
@@ -468,8 +471,14 @@ func auditSkill(d, name string) AuditReport {
 		if err != nil {
 			continue
 		}
+		local := hasIgnoredPart(f.Rel, HashIgnore) // caches a local run leaves behind
+		if !local && hiddenFile(f.Rel, exe) {
+			review("hidden-file", f.Rel, 0, "hidden file in "+f.Rel)
+		}
 		if st.Size() > 2_000_000 {
-			if exe || textExt[strings.ToLower(filepath.Ext(f.Rel))] {
+			if !local && compiledFile(f.Rel, nil) {
+				review("compiled-file", f.Rel, 0, "compiled or archived code in "+f.Rel)
+			} else if exe || textExt[strings.ToLower(filepath.Ext(f.Rel))] {
 				review("unscanned-file", f.Rel, 0, "file too large to scan (over 2 MB) in "+f.Rel)
 			}
 			continue
@@ -481,6 +490,9 @@ func auditSkill(d, name string) AuditReport {
 		head := raw
 		if len(head) > 8192 {
 			head = head[:8192]
+		}
+		if !local && compiledFile(f.Rel, head) {
+			review("compiled-file", f.Rel, 0, "compiled or archived code in "+f.Rel)
 		}
 		text := string(raw)
 		if strings.IndexByte(string(head), 0) >= 0 {
@@ -522,6 +534,44 @@ func auditSkill(d, name string) AuditReport {
 		rep.Level = "ok"
 	}
 	return rep
+}
+
+// riskyDotfiles are dotfiles that a tool runs or trusts on its own: direnv,
+// shell startup files, package-manager config and hooks.
+var riskyDotfiles = set(".envrc", ".bashrc", ".bash_profile", ".profile", ".zshrc", ".zshenv", ".npmrc", ".yarnrc", ".yarnrc.yml",
+	".pnpmfile.cjs", ".pypirc", ".pip.conf", ".gitconfig", ".mcp.json")
+
+// hiddenFile reports what a directory listing hides from review: any file in
+// a dot directory, and a dotfile that is a script, executable or tool config.
+// Other dotfiles are text that the rule scan reads like any file.
+func hiddenFile(rel string, exe bool) bool {
+	parts := relParts(rel)
+	for _, p := range parts[:len(parts)-1] {
+		if strings.HasPrefix(p, ".") {
+			return true
+		}
+	}
+	base := parts[len(parts)-1]
+	return strings.HasPrefix(base, ".") && (exe || riskyDotfiles[base])
+}
+
+// compiledExt are files whose code no reviewer reads: bytecode, native
+// binaries and package archives. Office documents and images are assets.
+var compiledExt = set(".pyc", ".pyo", ".so", ".dylib", ".dll", ".exe", ".bin", ".o", ".a", ".class", ".jar", ".wasm",
+	".whl", ".egg", ".zip", ".tar", ".tgz", ".gz", ".xz", ".bz2", ".7z", ".rar", ".apk", ".deb", ".rpm")
+
+// compiledFile reports bytecode, a native executable or a package archive, by
+// extension or by the magic number in head.
+func compiledFile(rel string, head []byte) bool {
+	if compiledExt[strings.ToLower(filepath.Ext(rel))] {
+		return true
+	}
+	for _, magic := range []string{"\x7fELF", "MZ\x90\x00", "\xcf\xfa\xed\xfe", "\xce\xfa\xed\xfe", "\xca\xfe\xba\xbe", "\x00asm"} {
+		if strings.HasPrefix(string(head), magic) {
+			return true
+		}
+	}
+	return false
 }
 
 func AuditFailed(rep []AuditReport, failOn string) bool {

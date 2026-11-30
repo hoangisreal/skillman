@@ -1,0 +1,9 @@
+name: nextjs
+description: Next.js (official skills from vercel/next.js)
+skills:
+- next-dev-loop
+- next-bundle-optimizer
+- next-cache-components-adoption
+- next-cache-components-optimizer
+- next-partial-prefetching-adoption
+- next-partial-prefetching-optimizer

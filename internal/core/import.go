@@ -68,6 +68,7 @@ type ImportSkill struct {
 	Name        string `json:"name"`
 	Path        string `json:"path"`
 	Description string `json:"description"`
+	Digest      string `json:"digest,omitempty"` // a website artifact's sha256 digest from the index
 }
 
 type ImportSource struct {
@@ -75,6 +76,12 @@ type ImportSource struct {
 	Commit  string        `json:"commit"`
 	Subpath string        `json:"subpath"`
 	Skills  []ImportSkill `json:"skills"`
+	// Index is the well-known discovery index for a website source; Repo is then
+	// the host and each skill's Path is its artifact URL.
+	Index   string   `json:"index,omitempty"`
+	Skipped []string `json:"skipped,omitempty"` // index entries that cannot be imported, with the reason
+
+	wellKnown map[string]wellKnownEntry
 }
 
 // ImportRepo returns the owner/repo of an import source.
@@ -165,6 +172,12 @@ func treeRevision(repo, tree string) (commit, dir string, err error) {
 
 func DiscoverImport(source, pin string) (ImportSource, error) {
 	r := ImportSource{Skills: []ImportSkill{}}
+	if index, host, ok := WellKnownIndex(source); ok {
+		if pin != "" {
+			return ImportSource{Repo: host, Index: index, Skills: []ImportSkill{}}, errf("--commit applies to Git sources; a website's index pins each skill by digest")
+		}
+		return discoverWellKnown(index, host)
+	}
 	repo, tree, err := sourceParts(source)
 	if err != nil {
 		return r, err
@@ -193,6 +206,7 @@ func DiscoverImport(source, pin string) (ImportSource, error) {
 			abbrev = pin
 		}
 	}
+	dir = strings.Trim(dir, "/")
 	r.Subpath = dir
 	if r.Subpath == "" {
 		r.Subpath = "."
@@ -223,10 +237,7 @@ func DiscoverImport(source, pin string) (ImportSource, error) {
 			continue
 		}
 		folder := path.Dir(file)
-		if dir != "" && folder != dir {
-			continue
-		}
-		if dir == "" && hasIgnoredPart(folder, skipParts) {
+		if !underImportDir(folder, dir) {
 			continue
 		}
 		blob := Git([]string{"cat-file", "blob", r.Commit + ":" + file}, clone, 30)
@@ -245,12 +256,32 @@ func DiscoverImport(source, pin string) (ImportSource, error) {
 				name = path.Base(repo)
 			}
 		}
-		r.Skills = append(r.Skills, ImportSkill{name, folder, collapseWS(getStr(fm, "description"))})
+		r.Skills = append(r.Skills, ImportSkill{Name: name, Path: folder, Description: collapseWS(getStr(fm, "description"))})
+	}
+	// A skill's own directory selects that skill, not the skills nested in it.
+	for _, s := range r.Skills {
+		if s.Path == dir {
+			r.Skills = []ImportSkill{s}
+			break
+		}
 	}
 	if len(r.Skills) == 0 {
 		return r, errf("no skills found at %s:%s", repo, r.Subpath)
 	}
 	return r, nil
+}
+
+// underImportDir reports whether a skill folder belongs to an import rooted at
+// dir: the folder itself, or one below it that is not test, eval or sample data.
+func underImportDir(folder, dir string) bool {
+	if dir == "" {
+		return !skipSkillFolder(folder)
+	}
+	if folder == dir {
+		return true
+	}
+	rest, ok := strings.CutPrefix(folder, dir+"/")
+	return ok && !skipSkillFolder(rest)
 }
 
 // resolveAbbrev expands an abbreviated commit. Servers fetch only full SHAs, so
@@ -386,14 +417,28 @@ func importOne(src ImportSource, s ImportSkill, dry, allowRisky bool, preview fu
 			return "", "", errf("conflict: symlink at library destination")
 		}
 		provenance = LoadMap(manifest)
-		if !strings.EqualFold(getStr(provenance, "repo"), src.Repo) || path.Clean(getStr(provenance, "subpath")) != s.Path {
+		switch {
+		case src.Index != "":
+			if !strings.EqualFold(getStr(provenance, "repo"), src.Repo) || getStr(provenance, "url") != s.Path {
+				return "", "", errf("name conflict: existing library copy has a different source")
+			}
+			if d := getStr(provenance, "digest"); d != src.wellKnown[s.Name].Digest {
+				return "", "", errf("version conflict: existing library copy has digest %s", d)
+			}
+		case !strings.EqualFold(getStr(provenance, "repo"), src.Repo) || path.Clean(getStr(provenance, "subpath")) != s.Path:
 			return "", "", errf("name conflict: existing library copy has a different source")
-		}
-		if getStr(provenance, "commit") != src.Commit {
+		case getStr(provenance, "commit") != src.Commit:
 			return "", "", errf("version conflict: existing library commit %s", getStr(provenance, "commit"))
 		}
 	}
-	staged, mods, err := Materialize(src.Repo, src.Commit, s.Path, s.Name, "community", nil)
+	var staged string
+	var mods []string
+	var err error
+	if src.Index != "" {
+		staged, mods, err = materializeWellKnown(src, src.wellKnown[s.Name], s.Name)
+	} else {
+		staged, mods, err = Materialize(src.Repo, src.Commit, s.Path, s.Name, "community", nil)
+	}
 	if err != nil {
 		return "", "", err
 	}
@@ -487,6 +532,9 @@ func ImportToLibrary(src ImportSource, selected []ImportSkill, dry, allowRisky b
 					}
 				}
 				msg := sprintf("Import %s from %s@%s", strings.Join(names, ", "), src.Repo, shortSHA(src.Commit))
+				if src.Index != "" {
+					msg = sprintf("Import %s from %s", strings.Join(names, ", "), src.Index)
+				}
 				if err := commitLibrary(msg, paths); err != nil {
 					for i := range out {
 						if out[i].Action == "imported" || out[i].Action == "reused" {

@@ -1,12 +1,12 @@
 """Build standalone release archives and their SHA256SUMS."""
 import hashlib
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tarfile
 import tempfile
 import zipfile
+from pathlib import Path
 
 version, destination = sys.argv[1:]
 out = Path(destination)

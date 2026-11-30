@@ -28,7 +28,7 @@ func (p TrustPolicy) Allows(repo string) bool {
 		return true
 	}
 	owner, rest, _ := strings.Cut(repo, "/")
-	if IsHostRepo(repo) { // gitlab.com/acme/x is owned by gitlab.com/acme
+	if IsHostRepo(repo) && rest != "" { // gitlab.com/acme/x is owned by gitlab.com/acme; a site host owns itself
 		group, _, _ := strings.Cut(rest, "/")
 		owner += "/" + group
 	}

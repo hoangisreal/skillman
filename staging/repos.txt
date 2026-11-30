@@ -18,6 +18,9 @@ official core honojs/skills
 official core laravel/boost .ai/laravel/skill
 official core apollographql/skills
 official core TheQtCompanyRnD/agent-skills
+official core vercel/next.js skills
+official core remotion-dev/skills skills
+official core google-labs-code/stitch-skills plugins
 community core mattpocock/skills
 community core obra/superpowers skills
 community core addyosmani/agent-skills skills
@@ -33,6 +36,7 @@ community core vintasoftware/django-ai-plugins skills
 community core palkan/layered-rails-skills
 community core deckardger/tanstack-agent-skills
 community core onmax/nuxt-skills
+community core currents-dev/playwright-best-practices-skill
 official data supabase/agent-skills
 official data neondatabase/postgres-skills
 official data timescale/pg-aiguide
@@ -87,6 +91,10 @@ official ops nrwl/nx .agents/skills
 official ops OpenZeppelin/openzeppelin-skills
 official ops solana-foundation/solana-dev-skill
 official ops Qiskit/skills
+official ops clerk/skills skills
+official ops auth0/agent-skills plugins/auth0/skills
+official ops stripe/ai providers/agent-plugins/plugin/skills
+official ops netlify/context-and-tools agent-plugin/skills
 cherry ops google/skills
 cherry ops microsoft/azure-skills skills
 cherry ops awslabs/agent-plugins plugins

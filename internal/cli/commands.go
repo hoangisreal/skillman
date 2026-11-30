@@ -73,7 +73,7 @@ func init() {
 	// project
 	reg("add", "<skill|@pack>… | <owner/repo>[@ref] --skill NAME… [dir] [-C dir] [--force] [--dry-run] [--json]",
 		"Copy skills and packs into a project (.agents/skills + .claude/skills link + manifest). "+
-			"add <owner/repo>[@ref] --skill NAME imports from GitHub first (audited, pinned).", "C= force dry-run json skill= commit= allow-risky", cmdAdd)
+			"add <owner/repo>[@ref] --skill NAME imports from GitHub first (audited, pinned); add https://site --skill NAME imports from a well-known index.", "C= force dry-run json skill= commit= allow-risky", cmdAdd)
 	reg("remove", "<skill|@pack>… [-C dir] [--json]",
 		"Remove skills or a pack from a project (to trash; skills still used by another pack stay).", "C= json", cmdRemove)
 	reg("status", "[dir] [-C dir] [--agents [--include-global]] [--json]", "Project skill state, or on-disk skill locations by agent with --agents.",
@@ -84,9 +84,13 @@ func init() {
 		"C= json", cmdVerify)
 	reg("audit", "[dir|skill-dir] [-C dir] [--library] [--fail-on review|error|never] [--max-tokens N] [--format text|json|sarif] [-q] [--json]",
 		"Offline risk scan of every agent skill folder (.agents, .claude, .cursor, .github, .gemini, …): hooks, downloads run "+
-			"by a shell, credential reads, hidden Unicode, HTML-comment instructions, image exfiltration, env exfiltration, "+
-			"symlinks, executables. --format sarif feeds GitHub code scanning; --max-tokens fails when descriptions exceed N.",
+			"by a shell or saved then run, credential reads, writes to global agent config, registry overrides, hidden Unicode, "+
+			"HTML-comment instructions, image exfiltration, env exfiltration, hidden files, compiled code, symlinks, executables. --format sarif feeds GitHub code scanning; --max-tokens fails when descriptions exceed N.",
 		"C= fail-on= max-tokens= format= library q json", cmdAudit)
+	reg("lint", "[dir|skill-dir] [-C dir] [--library] [--min-score N] [-q] [--json]",
+		"Static quality score (0-100) of each skill: a description that says when to use it, length limits, body size, "+
+			"broken links. Also lists skills whose descriptions would trigger on the same requests. --min-score fails below N.",
+		"C= min-score= library q json", cmdLint)
 	reg("diff", "<skill> [-C dir]", "Compare library and project copies. For project-only skills, check the recorded manifest hash.", "C=", cmdDiff)
 	reg("update", "[skills…] [-C dir] [--force] [--dry-run] [--json]",
 		"Refresh outdated project copies from the library. Use --dry-run to preview and --force to allow replacing local edits.", "C= force dry-run json", cmdUpdate)
@@ -109,7 +113,7 @@ func init() {
 		"Write the project's skill list into AGENTS.md between skillman markers, for agents that read AGENTS.md but not "+
 			".agents/skills. --check exits 1 when the list is out of date (for CI).",
 		"C= file= check json", cmdAgentsMD)
-	reg("trust", "[dir] [-C dir] [--add owner|owner/repo]… [--remove X]… [--clear] [--json]",
+	reg("trust", "[dir] [-C dir] [--add owner|owner/repo|host]… [--remove X]… [--clear] [--json]",
 		"Show or set the project's trust policy: upstream sources its skills may come from (kept in the manifest). "+
 			"Without one, every source is allowed; local and project-only skills always are.",
 		"C= add= remove= clear json", cmdTrust)
@@ -126,9 +130,10 @@ func init() {
 		"json", cmdPack)
 
 	// library
-	reg("import", "<owner/repo|GitHub URL> [--list] [--skill name ...] [--commit SHA] [-C project] [--dry-run] [--allow-risky] [--json]",
-		"Discover and import GitHub skills into the library. Supply -C to also install the selected skills into a project.",
-		"skill= commit= C= list dry-run allow-risky json", cmdImport)
+	reg("import", "<owner/repo|GitHub URL|https://site> [--list] [--skill name ...] [--commit SHA | --digest name=sha256:…] [-C project] [--dry-run] [--allow-risky] [--json]",
+		"Discover and import skills into the library from Git, or from a site's /.well-known/agent-skills/ index (digest-verified). "+
+			"Supply -C to also install the selected skills into a project.",
+		"skill= commit= digest= C= list dry-run allow-risky json", cmdImport)
 	reg("library", "check|apply|auto-safe|pending|rollback|pin|unpin|rebuild-index|validate|new|build-packs|duplicates …",
 		"Manage the library and upstream updates:\n"+
 			"  library duplicates [--json]                            near-duplicate skills and their description cost\n"+
@@ -624,7 +629,7 @@ func repoSource(s string) bool {
 		return false
 	}
 	_, ok := core.ImportRepo(s)
-	return ok
+	return ok || core.IsWellKnownSource(s)
 }
 
 func cmdAdd(a *Args) int {

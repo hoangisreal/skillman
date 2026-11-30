@@ -151,7 +151,19 @@ type RepoResult struct {
 	Seconds  float64     `json:"seconds,omitempty"`
 }
 
-var skipParts = set("node_modules", "test", "tests", "fixtures", "examples", "templates", ".github")
+// skipParts are folder names whose SKILL.md files are test data, samples or
+// vendored code, not skills meant for import (eval suites ship mock skills).
+var skipParts = set("node_modules", "test", "tests", "testdata", "fixtures", "__fixtures__",
+	"examples", "templates", ".github", "eval", "evals", "benchmarks", "mock-skills", "mocks")
+
+// skipSkillFolder reports whether a repo-relative skill folder sits under a
+// test, fixture, eval or sample directory and must not be discovered.
+func skipSkillFolder(folder string) bool {
+	if folder == "." || folder == "" {
+		return false
+	}
+	return hasIgnoredPart(folder, skipParts)
+}
 
 func verifyRepo(e RepoEntry, existing map[string]bool) RepoResult {
 	t0 := time.Now()
@@ -191,12 +203,7 @@ func verifyRepo(e RepoEntry, existing map[string]bool) RepoResult {
 		if !(strings.HasSuffix(p, "/SKILL.md") || p == "SKILL.md") {
 			continue
 		}
-		skip := false
-		parts := strings.Split(p, "/")
-		for _, x := range parts[:len(parts)-1] {
-			skip = skip || skipParts[x]
-		}
-		if !skip {
+		if !skipSkillFolder(path.Dir(p)) {
 			paths = append(paths, p)
 		}
 	}

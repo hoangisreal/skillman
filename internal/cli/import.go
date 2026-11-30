@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/url"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/hoangisreal/skillman/internal/core"
@@ -32,6 +33,11 @@ func (r importReport) output(a *Args, err error) int {
 	} else {
 		if r.Commit != "" {
 			outf("%s @ %s\n", r.Repo, r.Commit)
+		} else if r.Index != "" {
+			outf("%s (%s)\n", r.Repo, r.Index)
+		}
+		for _, s := range r.Skipped {
+			outf("  skipped  %s\n", s)
 		}
 		if r.Project != "" {
 			outf("Project %s\n", r.Project)
@@ -87,7 +93,7 @@ func cmdImport(a *Args) int { return runImport(a, false) }
 func runImport(a *Args, viaAdd bool) int {
 	var r importReport
 	if len(a.Pos) != 1 {
-		return usage("import <owner/repo or GitHub URL> [--list | --skill name ...] [-C project] [--dry-run] [--json]")
+		return usage("import <owner/repo, GitHub URL or https://site> [--list | --skill name ...] [--digest name=sha256:…] [-C project] [--dry-run] [--json]")
 	}
 	if a.Has("skill") && len(a.List("skill")) == 0 {
 		return usage("--skill requires a name")
@@ -110,6 +116,9 @@ func runImport(a *Args, viaAdd bool) int {
 		return rc
 	}
 	r.Skills = selected
+	if err := checkDigests(src, selected, a.List("digest")); err != nil {
+		return r.output(a, err)
+	}
 	// Keep directory scoping on replay, even if a branch is renamed or deleted.
 	pinnedSource := src.Repo
 	if src.Subpath != "." {
@@ -121,8 +130,15 @@ func runImport(a *Args, viaAdd bool) int {
 		pinnedSource = u.String()
 	}
 	apply := []string{"import", pinnedSource, "--commit", src.Commit}
+	if src.Index != "" {
+		// A website pins each skill by digest; a changed artifact is refused on replay.
+		apply = []string{"import", src.Index}
+	}
 	for _, s := range selected {
 		apply = append(apply, "--skill", s.Name)
+		if s.Digest != "" {
+			apply = append(apply, "--digest", s.Name+"="+s.Digest)
+		}
 	}
 	if a.Has("C") {
 		target := a.Str("C", "")
@@ -201,4 +217,26 @@ func runImport(a *Args, viaAdd bool) int {
 		err = fmt.Errorf("project installation: %w", err)
 	}
 	return r.output(a, err)
+}
+
+// checkDigests refuses a website import whose index now lists a different
+// artifact digest than the --digest name=sha256:… pins of a reviewed plan.
+func checkDigests(src core.ImportSource, selected []core.ImportSkill, pins []string) error {
+	if len(pins) > 0 && src.Index == "" {
+		return fmt.Errorf("--digest applies to website sources; Git sources pin with --commit")
+	}
+	for _, pin := range pins {
+		name, want, ok := strings.Cut(pin, "=")
+		if !ok || name == "" || want == "" {
+			return fmt.Errorf("--digest takes name=sha256:<hex>, got %q", pin)
+		}
+		i := slices.IndexFunc(selected, func(s core.ImportSkill) bool { return s.Name == name })
+		if i < 0 {
+			return fmt.Errorf("--digest names %s, which is not selected with --skill", name)
+		}
+		if got := selected[i].Digest; got != want {
+			return fmt.Errorf("%s changed since it was reviewed: %s now lists %s, expected %s (not imported)", name, src.Index, got, want)
+		}
+	}
+	return nil
 }
