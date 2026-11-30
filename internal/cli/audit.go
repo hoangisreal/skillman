@@ -133,6 +133,8 @@ var auditMetaRules = []core.Rule{
 	{ID: "broad-allowed-tools", Label: "broad allowed-tools", Description: "allowed-tools grants unrestricted Bash."},
 	{ID: "symlink", Label: "symlink", Description: "A symlink can point the agent at files outside the skill."},
 	{ID: "unscanned-file", Label: "file too large to scan", Description: "A text or script file over 2 MB was not scanned."},
+	{ID: "hidden-file", Label: "hidden file", Description: "A file in a dot directory, or a dotfile that is a script or tool config (.envrc, .npmrc, shell startup files), which a directory listing hides."},
+	{ID: "compiled-file", Label: "compiled or archived code", Description: "Bytecode (.pyc), a native binary or a package archive whose code a reviewer cannot read."},
 	{ID: "token-budget", Label: "description token budget exceeded", Description: "The skills' descriptions, loaded in every session, exceed --max-tokens."},
 }
 

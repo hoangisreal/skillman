@@ -84,8 +84,8 @@ func init() {
 		"C= json", cmdVerify)
 	reg("audit", "[dir|skill-dir] [-C dir] [--library] [--fail-on review|error|never] [--max-tokens N] [--format text|json|sarif] [-q] [--json]",
 		"Offline risk scan of every agent skill folder (.agents, .claude, .cursor, .github, .gemini, …): hooks, downloads run "+
-			"by a shell, credential reads, hidden Unicode, HTML-comment instructions, image exfiltration, env exfiltration, "+
-			"symlinks, executables. --format sarif feeds GitHub code scanning; --max-tokens fails when descriptions exceed N.",
+			"by a shell or saved then run, credential reads, writes to global agent config, registry overrides, hidden Unicode, "+
+			"HTML-comment instructions, image exfiltration, env exfiltration, hidden files, compiled code, symlinks, executables. --format sarif feeds GitHub code scanning; --max-tokens fails when descriptions exceed N.",
 		"C= fail-on= max-tokens= format= library q json", cmdAudit)
 	reg("diff", "<skill> [-C dir]", "Compare library and project copies. For project-only skills, check the recorded manifest hash.", "C=", cmdDiff)
 	reg("update", "[skills…] [-C dir] [--force] [--dry-run] [--json]",

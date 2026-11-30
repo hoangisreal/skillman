@@ -30,6 +30,14 @@ var (
 	credentialPath = regexp.MustCompile(`(?i)` + credentialPathRx)
 )
 
+// homeRx is the user's home directory in shells, PowerShell, Node and Python.
+const homeRx = `(?:~|\$HOME|\$\{HOME\}|%USERPROFILE%|\$env:USERPROFILE|os\.homedir\(\)|Path\.home\(\)|expanduser\(\s*["']~)`
+
+// agentConfigRx follows homeRx: the global instruction, settings and hook
+// files of Claude Code, Codex, Gemini CLI, Cursor and OpenCode. Skill folders
+// (~/.claude/skills) are left out: installing a skill there is routine.
+const agentConfigRx = `\W{1,4}\.(?:claude\W{1,4}(?:CLAUDE\.md|settings(?:\.local)?\.json|hooks|commands|agents)|codex\W{1,4}(?:AGENTS\.md|config\.toml|hooks)|gemini\W{1,4}(?:GEMINI\.md|settings\.json)|cursor\W{1,4}(?:rules|mcp\.json|hooks)|config\W{1,4}opencode\W{1,4}(?:AGENTS\.md|opencode\.jsonc?))\b`
+
 const credentialPathRx = `(?:~|\$HOME|%USERPROFILE%|\$env:USERPROFILE)[/\\]\.(?:ssh|aws|kube|netrc|npmrc|pypirc|docker[/\\]config\.json|git-credentials|config[/\\]gh[/\\]hosts\.yml|gnupg|azure|config[/\\]gcloud)\b[^\s'"` + "`" + `]*`
 
 func regexOffsets(rx *regexp.Regexp) func(string) []int {
@@ -121,6 +129,31 @@ var Rules = []Rule{
 		rx: regexp.MustCompile(`(?i)\b(?:webhook\.site|pipedream\.net|requestbin\.(?:com|net)|ngrok(?:-free)?\.(?:io|app|dev)|interact\.sh|oast\.(?:fun|live|me|pro|site|online)|burpcollaborator\.net|canarytokens\.com)\b`)},
 	{ID: "env-exfil", Label: "sends environment variables over the network", Description: "Code sends os.environ or process.env in a network request.",
 		rx: regexp.MustCompile(`(?:(?:requests\.(?:post|put|get)|urllib\.request|httpx\.(?:post|get)|fetch\s*\(|axios\.(?:post|get)|https?\.request|curl\b[^\n]*\s-d)[^\n]{0,200}(?:os\.environ|process\.env\b|\$ENV\b|printenv|\benv\b\s*\|)|(?:os\.environ|process\.env\b)[^\n]{0,200}(?:requests\.(?:post|put)|urllib\.request|fetch\s*\(|axios\.post|https?\.request))`)},
+	{ID: "agent-config-write", Label: "writes agent config in home dir", Description: "Writes, copies or appends to a global agent instruction, settings or hook file (~/.claude/CLAUDE.md, ~/.codex/AGENTS.md, settings.json, hooks), which persists past the skill.",
+		rx: regexp.MustCompile(`(?i)(?:>>?|\btee\b|\bcp\b|\bmv\b|\bsed\s+-i|writeFile(?:Sync)?|appendFile(?:Sync)?|write_text|Set-Content|Add-Content|Out-File|Copy-Item)[^\n]{0,80}?` + homeRx + agentConfigRx)},
+	{ID: "registry-override", Label: "package registry override", Description: "Persistently points npm, pnpm, Yarn or pip at a non-default package registry, where a look-alike package can replace the real one.",
+		match: registryOffsets},
+	{ID: "download-then-run", Label: "download saved then executed", Description: "A download is saved to a file and then run or made executable, which avoids a visible pipe to a shell.",
+		rx: regexp.MustCompile(`(?i)\b(?:curl|wget|Invoke-WebRequest|iwr)\b[^\n]*?(?:\s-[a-zA-Z]*o\s*[^\s-]|\s-O\s+\S|--output[= ]|-OutFile\b|\s>\s*[^\s&|>])[^\n]*?(?:(?:&&|;|\|\|)\s*|\n\s*(?:\$\s+)?)(?:sudo\s+)?(?:chmod\s+(?:[ugoa]*\+x|[0-7]*[1357][0-7]{0,2})\b|(?:ba|z)?sh\s+\S|python3?\s+\S|node\s+\S|perl\s+\S|ruby\s+\S|source\s+\S|\.\s+\S|\./\S|&\s*\.[/\\]|pwsh\b|powershell\b)`)},
+}
+
+var (
+	// Persistent overrides only: a one-off --index-url on an install line is visible where it runs.
+	registrySetting = regexp.MustCompile(`(?im)\b(?:npm|pnpm|yarn)\s+config\s+set\s+(?:@[\w.-]+:)?registry\b|\byarn\s+config\s+set\s+npmRegistryServer\b|\bnpm_config_registry\s*=|^\s*registry\s*=|\bpip3?\s+config\s+set\s+(?:global|user|site)\.(?:extra-)?index-url\b|\b(?:PIP|UV)_(?:EXTRA_)?INDEX_URL\s*=`)
+	// Official registries and local test registries are not an override.
+	registryTrusted = regexp.MustCompile(`(?i)^[^\n]*?https?://(?:registry\.npmjs\.org|registry\.yarnpkg\.com|pypi\.org|files\.pythonhosted\.org|download\.pytorch\.org|localhost|127\.0\.0\.1)\b`)
+	registryURL     = regexp.MustCompile(`^[^\n]*?https?://`)
+)
+
+func registryOffsets(body string) []int {
+	var out []int
+	for _, loc := range registrySetting.FindAllStringIndex(body, -1) {
+		rest := body[loc[1]:]
+		if registryURL.MatchString(rest) && !registryTrusted.MatchString(rest) {
+			out = append(out, loc[0])
+		}
+	}
+	return out
 }
 
 func dotEnvOffsets(body string) []int {

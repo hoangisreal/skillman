@@ -34,13 +34,16 @@ Every text file in each skill folder is scanned, not only `SKILL.md`; findings c
 
 | Rule | Signal |
 |---|---|
-| `pipe-to-shell`, `download-exec` | A download piped into a shell or interpreter, `bash <(curl …)`, `sh -c "$(curl …)"`, PowerShell `iex` of a download |
+| `pipe-to-shell`, `download-exec`, `download-then-run` | A download piped into a shell or interpreter, `bash <(curl …)`, `sh -c "$(curl …)"`, PowerShell `iex` of a download, or a download saved with `-o` and then run or made executable |
 | `base64-shell`, `eval-encoded` | Decoded or encoded payloads that are executed |
 | `credential-read`, `dotenv-read` | Reading SSH, cloud, registry, npm, PyPI, Docker, GitHub CLI or Git credentials, or a `.env` file (public keys and `.env.example` are fine) |
 | `env-exfil`, `exfil-domain`, `markdown-image-exfil` | Sending `os.environ`/`process.env` over the network, request-capture hosts (`webhook.site`, `ngrok`, …), image URLs with interpolated variables that leak data when rendered |
 | `hidden-unicode` | Unicode tag characters, bidirectional overrides and zero-width characters inside words, which hide text from a reviewer |
 | `html-comment-directive` | An HTML comment, invisible when rendered, that holds a download command or instructions for the agent |
 | `prompt-injection`, `reverse-shell` | "Ignore previous instructions", `nc -e`, `/dev/tcp/…` |
+| `agent-config-write` | Writing or appending to a global agent instruction, settings or hook file such as `~/.claude/CLAUDE.md`, `~/.claude/settings.json` or `~/.codex/AGENTS.md`, which outlives the skill. Installing into `~/.claude/skills` is fine |
+| `registry-override` | A persistent npm, pnpm, Yarn or pip registry change (`npm config set registry`, `PIP_INDEX_URL=`, an unscoped `registry=` line). A one-off `--extra-index-url` on an install line is not flagged |
+| `hidden-file`, `compiled-file` | Files in dot directories, dotfiles that are scripts or tool config (`.envrc`, `.npmrc`), and bytecode, native binaries or archives (`.pyc`, ELF, `.whl`, `.tar.gz`) that a reviewer cannot read |
 | `frontmatter-hooks`, `broad-allowed-tools`, `symlink`, `unscanned-file` | Hooks, unrestricted `Bash`, symlinks, files over 2 MB. Scripts are scanned even when they contain NUL bytes |
 
 `--format sarif` writes SARIF 2.1.0 for GitHub code scanning; `--format json` (or `--json`) lists `findings` per skill.
